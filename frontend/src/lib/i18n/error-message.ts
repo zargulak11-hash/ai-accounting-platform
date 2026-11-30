@@ -8,7 +8,8 @@ import { isMessageKey, type Translate } from "./translate";
  */
 export function errorMessage(error: ApiError, t: Translate): string {
   if (error.code === "ACCOUNT_TEMPORARILY_LOCKED") {
-    // Retry-After is only readable same-origin (dev proxy); otherwise the backend text already has minutes.
+    // Retry-After is readable same-origin (dev proxy) or via the backend's CORS expose list; if it is
+    // missing, the backend text already has minutes.
     if (error.retryAfterSeconds === null) return error.message;
     return t("errors.ACCOUNT_TEMPORARILY_LOCKED", { minutes: Math.max(1, Math.ceil(error.retryAfterSeconds / 60)) });
   }

@@ -5,6 +5,7 @@ import uuid
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -156,3 +157,64 @@ class TestMigrations:
         tables = set(inspect(engine).get_table_names())
         assert tables >= MODULE_01_TABLES
         assert tables.isdisjoint(OLD_TABLES)
+
+    def test_downgrade_to_0001_with_seller_members(self, engine: Engine, database_url: str) -> None:
+        """Regression: seller rows used to violate 0001's restored role check and abort the downgrade.
+
+        Runs in one outer transaction (PostgreSQL DDL is transactional) that is always rolled back, so the
+        test database stays at head with no data left behind.
+        """
+        with engine.connect() as connection:
+            transaction = connection.begin()
+            try:
+                session = Session(bind=connection)
+                owner, seller = _user(session), _user(session)
+                business = _business(session, owner)
+                sql = (
+                    "INSERT INTO business_members (id, business_id, user_id, role)"
+                    " VALUES (gen_random_uuid(), :b, :u, :role)"
+                )
+                session.execute(text(sql), {"b": business, "u": owner, "role": "owner"})
+                session.execute(text(sql), {"b": business, "u": seller, "role": "seller"})
+                session.flush()
+
+                cfg = alembic_config(database_url)
+                cfg.attributes["connection"] = connection
+                command.downgrade(cfg, "0001_company_tables")
+
+                assert MigrationContext.configure(connection).get_current_revision() == "0001_company_tables"
+                roles = dict(
+                    connection.execute(
+                        text("SELECT user_id, role FROM company_memberships WHERE company_id = :c"),
+                        {"c": business},
+                    ).all()
+                )
+                assert roles == {owner: "owner", seller: "member"}
+
+                # The 0001 role check is restored, validated and enforced (not weakened).
+                validated, definition = connection.execute(
+                    text(
+                        "SELECT convalidated, pg_get_constraintdef(oid) FROM pg_constraint"
+                        " WHERE conname = 'ck_company_memberships_role_valid'"
+                    )
+                ).one()
+                assert validated is True
+                assert "'member'" in definition
+                assert "'seller'" not in definition
+                with (
+                    pytest.raises(IntegrityError, match="ck_company_memberships_role_valid"),
+                    connection.begin_nested(),
+                ):
+                    connection.execute(
+                        text(
+                            "INSERT INTO company_memberships (id, company_id, user_id, role)"
+                            " VALUES (gen_random_uuid(), :c, gen_random_uuid(), 'seller')"
+                        ),
+                        {"c": business},
+                    )
+            finally:
+                transaction.rollback()
+
+        head = ScriptDirectory.from_config(alembic_config(database_url)).get_current_head()
+        with engine.connect() as connection:
+            assert MigrationContext.configure(connection).get_current_revision() == head

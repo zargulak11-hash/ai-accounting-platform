@@ -14,6 +14,8 @@ Data safety:
   if a database already contains company rows from revision 0001 (none is known to exist: 0001 was never
   applied outside test databases). In that case stop and migrate those rows explicitly.
 * downgrade() drops ``users`` and ``auth_sessions`` (all accounts and sessions). Development/test only.
+  Seller memberships become ``member`` (0001 has no seller role). Upgrading such a database to 0002 again
+  fails on those rows, like any other 0001 data (see above).
 """
 
 from collections.abc import Sequence
@@ -187,6 +189,9 @@ def downgrade() -> None:
     op.drop_index("uq_business_members_one_owner", table_name="business_members")
     op.drop_constraint(op.f("fk_business_members_user_id_users"), "business_members", type_="foreignkey")
     op.drop_constraint(op.f("ck_business_members_role_valid"), "business_members", type_="check")
+    # Revision 0001 has no 'seller' role; its non-owner staff role is 'member'. Map before restoring the
+    # 0001 check, otherwise any seller row makes the (fully validated) constraint fail.
+    op.execute("UPDATE business_members SET role = 'member' WHERE role = 'seller'")
     op.create_check_constraint(
         op.f("ck_company_memberships_role_valid"), "business_members", "role IN ('owner', 'admin', 'member')"
     )

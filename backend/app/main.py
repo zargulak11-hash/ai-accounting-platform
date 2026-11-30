@@ -52,7 +52,8 @@ def create_app() -> FastAPI:
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
-            expose_headers=[REQUEST_ID_HEADER, "Location"],
+            # Retry-After lets a cross-origin frontend show the sign-in lockout time (429).
+            expose_headers=[REQUEST_ID_HEADER, "Location", "Retry-After"],
         )
     _request_id_middleware(app)
     register_error_handlers(app)
