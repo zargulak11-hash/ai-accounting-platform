@@ -1,0 +1,88 @@
+"""Shared FastAPI dependencies: database session, services and authentication."""
+
+from typing import Annotated
+
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from app.core.audit import AuditRecorder, get_audit_recorder
+from app.core.database import get_db
+from app.core.errors import NotAuthenticatedError
+from app.core.security import Principal
+from app.services.account_service import AccountService
+from app.services.auth_errors import PasswordChangeRequiredError
+from app.services.auth_service import AuthService, ClientInfo
+from app.services.business_service import BusinessService
+from app.services.member_service import MemberService
+
+DbSession = Annotated[Session, Depends(get_db)]
+Audit = Annotated[AuditRecorder, Depends(get_audit_recorder)]
+
+_bearer = HTTPBearer(auto_error=False, description="Access token from /api/v1/auth/login")
+
+
+def get_auth_service(session: DbSession, audit: Audit) -> AuthService:
+    return AuthService(session, audit)
+
+
+def get_account_service(session: DbSession, audit: Audit) -> AccountService:
+    return AccountService(session, audit)
+
+
+def get_business_service(session: DbSession, audit: Audit) -> BusinessService:
+    return BusinessService(session, audit)
+
+
+def get_member_service(session: DbSession, audit: Audit) -> MemberService:
+    return MemberService(session, audit)
+
+
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
+BusinessServiceDep = Annotated[BusinessService, Depends(get_business_service)]
+MemberServiceDep = Annotated[MemberService, Depends(get_member_service)]
+
+
+def client_info(request: Request) -> ClientInfo:
+    return ClientInfo(
+        user_agent=request.headers.get("user-agent"),
+        ip_address=request.client.host if request.client else None,
+    )
+
+
+Client = Annotated[ClientInfo, Depends(client_info)]
+
+
+def get_principal_allowing_password_change(
+    service: AuthServiceDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> Principal:
+    """Authenticated caller, even if they still must change a temporary password.
+
+    Only for: GET /me and POST /me/change-password.
+    """
+    return _authenticate(service, credentials, allow_password_change=True)
+
+
+def get_current_principal(
+    service: AuthServiceDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> Principal:
+    """Authenticated caller who has no pending forced password change (default for all endpoints)."""
+    return _authenticate(service, credentials, allow_password_change=False)
+
+
+def _authenticate(
+    service: AuthService, credentials: HTTPAuthorizationCredentials | None, *, allow_password_change: bool
+) -> Principal:
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise NotAuthenticatedError()
+    user, principal = service.authenticate(credentials.credentials)
+    if user.must_change_password and not allow_password_change:
+        raise PasswordChangeRequiredError()
+    return principal
+
+
+CurrentPrincipal = Annotated[Principal, Depends(get_current_principal)]
+PrincipalAllowingPasswordChange = Annotated[Principal, Depends(get_principal_allowing_password_change)]
