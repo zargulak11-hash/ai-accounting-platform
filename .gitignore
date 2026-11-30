@@ -1,4 +1,5 @@
 # Environment files (secrets) — keep templates trackable
+# Secrets / local configuration
 .env
 .env.*
 !.env.example
@@ -16,3 +17,25 @@ venv/
 .ruff_cache/
 .coverage
 htmlcov/
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Frontend
+node_modules/
