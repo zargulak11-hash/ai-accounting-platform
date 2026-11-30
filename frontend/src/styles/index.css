@@ -1,0 +1,188 @@
+/* Approved font: Inter (variable, self-hosted). Its Cyrillic subsets cover the full Tajik alphabet
+   (Ғғ Ӣӣ Ққ Ӯӯ Ҳҳ Ҷҷ) — verified against the font's character map on 2026-11-29. */
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+/*
+ * FINLEDIQ — Dark Premium Emerald.
+ * Every value below is sampled from the approved reference
+ * (frontend/design-reference/, 763×517 capture of a 1272 px desktop — sizes are reference px × 5/3).
+ * Components use these tokens only; no raw colours in components.
+ */
+@theme {
+  /* ---------------------------------------------------------------- surfaces */
+  --color-sidebar: #07160f; /* sidebar, solid */
+  --color-canvas: #0a1d15; /* main background (bottom) */
+  --color-canvas-glow: #133125; /* main background light at the top */
+  --color-surface: #1a2f26; /* cards */
+  --color-surface-from: #1d3228; /* card gradient: top-left */
+  --color-surface-mid: #1c372b; /* card gradient: centre (slightly greener) */
+  --color-surface-to: #183127; /* card gradient: bottom-right */
+  --color-surface-raised: #172820; /* list rows inside cards */
+  --color-surface-inset: #13221c; /* inset bars / panels inside cards */
+  --color-surface-overlay: #1d3329; /* dialogs, toasts, menus */
+  --color-surface-hover: #203a2f;
+  --color-field: #203e32; /* inputs, search, language select */
+  --color-field-hover: #24463a;
+  --color-document: #0b140f; /* near-black "document" card */
+  --color-cream: #efe8d8; /* light button on the document card */
+
+  /* ---------------------------------------------------------------- lines */
+  --color-line: rgb(255 255 255 / 0.05);
+  --color-line-strong: #27453a;
+  --color-nav-active: #102c20;
+  --color-nav-active-line: #1e4a37;
+
+  /* ---------------------------------------------------------------- text */
+  --color-fg: #e8f3ec;
+  --color-fg-nav: #9cb5a4; /* inactive sidebar items */
+  --color-fg-muted: #8ca994; /* card labels */
+  --color-fg-subtle: #729a8a; /* meta text (AA on cards) */
+  --color-fg-teal: #60968c; /* header subtitle */
+  --color-fg-inverse: #071710; /* text on mint / gold */
+
+  /* ---------------------------------------------------------------- brand: mint emerald */
+  --color-brand-50: #ecfdf6;
+  --color-brand-100: #d2fbe9;
+  --color-brand-200: #a6f3d3;
+  --color-brand-300: #6de6b6; /* bar gradient top */
+  --color-brand-400: #5fe3b0; /* primary: logo tile, primary button */
+  --color-brand-500: #48d796; /* mint text: links, positive values */
+  --color-brand-600: #2fa577;
+  --color-brand-700: #2e8a66; /* bar gradient bottom */
+  --color-brand-800: #275241; /* mint avatar background */
+  --color-brand-900: #254b3d; /* mint pill background */
+  --color-brand-950: #102c20;
+
+  /* ---------------------------------------------------------------- accent: gold */
+  --color-gold-300: #fed176; /* gold bar top */
+  --color-gold-400: #f5b84a; /* "IQ", currency unit, badges, gold values */
+  --color-gold-500: #e8a93f;
+  --color-gold-600: #e09a2a; /* gold bar bottom */
+  --color-gold-900: #434327; /* gold avatar background */
+
+  /* ---------------------------------------------------------------- status */
+  --color-success: #5ae1ae; /* "↑ 6,2%" */
+  --color-warning: #f5b84a;
+  --color-danger: #fb8969; /* "↑ 9,0%" (expenses) */
+  --color-danger-strong: #d8694a;
+  --color-info: #79c7d9;
+
+  /* ---------------------------------------------------------------- chart */
+  --color-chart-muted: #25392f; /* secondary series bars */
+  --color-chart-legend-muted: #3b4f43;
+
+  /* ---------------------------------------------------------------- typography */
+  /* System fonts after Inter are only used for the instant before Inter loads (font-display: swap). */
+  --font-sans: "Inter Variable", "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, -apple-system, Roboto,
+    "Noto Sans", Arial, sans-serif;
+  /* All interface text uses Inter (including former monospace spots) so Tajik letters never fall back. */
+  --font-mono: "Inter Variable", ui-monospace, monospace;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  /* ---------------------------------------------------------------- layout (reference × 5/3) */
+  --spacing-sidebar: 232px;
+
+  /* ---------------------------------------------------------------- radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem; /* nav pill (10px) */
+  --radius-xl: 0.75rem; /* buttons, fields (12px) */
+  --radius-2xl: 0.875rem; /* list rows, inset bars (14px) */
+  --radius-card: 1.125rem; /* cards (18px) */
+
+  /* ---------------------------------------------------------------- elevation */
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.025) inset, 0 18px 40px -24px rgb(0 0 0 / 0.65);
+  --shadow-overlay: 0 24px 64px -24px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.05);
+  --shadow-document: 0 22px 40px -18px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.4);
+  --shadow-glow: 0 0 0 1px rgb(95 227 176 / 0.35), 0 10px 28px -12px rgb(95 227 176 / 0.55);
+  --shadow-glow-sm: 0 6px 18px -10px rgb(95 227 176 / 0.6);
+
+  /* ---------------------------------------------------------------- motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-out-soft);
+  --animate-rise-in: rise-in 220ms var(--ease-out-soft);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    /* Reference: lighter green at the top (#133125), darkest at the bottom (#0a1d15). */
+    background-image: radial-gradient(130% 75% at 62% 0%, var(--color-canvas-glow) 0%, #0e251b 48%, transparent 100%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background-color: rgb(95 227 176 / 0.3);
+    color: var(--color-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background-color: rgb(3 10 7 / 0.72);
+    backdrop-filter: blur(4px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* Card surface from the reference: subtle diagonal gradient, hairline border. */
+@utility bg-card {
+  background-image: linear-gradient(
+    140deg,
+    var(--color-surface-from) 0%,
+    var(--color-surface-mid) 55%,
+    var(--color-surface-to) 100%
+  );
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
