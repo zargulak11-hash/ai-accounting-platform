@@ -45,13 +45,36 @@ Control policy has blocked this file"). Do not disable it; the project works aro
 
 ## 2. Database migrations
 
+Alembic never chooses a database by itself. Every command that **connects** must name its target with
+`-x target=<name>`; the name must equal the database in the matching URL from `.env`:
+
+| Target | URL used |
+|---|---|
+| `finlediq` | `FINLEDIQ_DATABASE_URL` (development) |
+| `finlediq_test` | `FINLEDIQ_TEST_DATABASE_URL` (tests) |
+
+A missing, empty or unknown target, a target that is not the configured database, or two URLs naming the
+same database is refused before anything connects (`FAILED: …`, no URL or password is printed).
+
+Online (connects to the named database):
+
 ```bash
-.venv/Scripts/python -m alembic upgrade head        # apply
-.venv/Scripts/python -m alembic current             # show applied revision
-.venv/Scripts/python -m alembic upgrade head --sql  # print SQL without touching any database
+.venv/Scripts/python -m alembic -x target=finlediq current         # applied revision, development
+.venv/Scripts/python -m alembic -x target=finlediq upgrade head    # apply migrations, development
+.venv/Scripts/python -m alembic -x target=finlediq_test current    # applied revision, test database
+.venv/Scripts/python -m alembic -x target=finlediq_test check      # models vs. schema, test database
 ```
 
-Never run `alembic downgrade` against a database with real data (downgrades drop tables).
+Offline (never connects, no target needed):
+
+```bash
+.venv/Scripts/python -m alembic heads                 # migration head(s)
+.venv/Scripts/python -m alembic history               # migration chain
+.venv/Scripts/python -m alembic upgrade head --sql    # print the SQL only
+```
+
+The test suite drives Alembic in code with its own `_test` URL and needs no target. Never run
+`alembic downgrade` against a database with real data (downgrades drop tables).
 
 ## 3. Run the API
 

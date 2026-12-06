@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import InMemoryAuditRecorder
-from tests.factories import business_payload, create_business, create_seller, register
+from tests.factories import business_payload, create_business, create_product, create_seller, register
 
 pytestmark = pytest.mark.db
 
@@ -142,6 +142,27 @@ class TestUpdateAndSettings:
         for bad in ({"timezone": "Nowhere/City"}, {"base_currency": None}, {"language": "fr"}):
             assert client.patch(url, json=bad, headers=owner.headers).status_code == 422
 
+    def test_base_currency_locked_once_products_exist(self, client: TestClient) -> None:
+        owner = register(client)
+        business = create_business(client, owner)
+        url = f"{BASE}/{business['id']}/settings"
+        create_product(client, owner, business["id"])
+        locked = client.patch(url, json={"base_currency": "USD"}, headers=owner.headers)
+        assert locked.status_code == 409
+        error = locked.json()["error"]
+        assert error["code"] == "BASE_CURRENCY_LOCKED"
+        assert error["details"] == [
+            {
+                "field": "base_currency",
+                "message": "The base currency is locked because this business already has products.",
+            }
+        ]
+        unchanged = client.get(url, headers=owner.headers).json()
+        assert (unchanged["base_currency"], unchanged["version"]) == ("TJS", 1)
+        same = client.patch(url, json={"base_currency": "TJS", "language": "ru"}, headers=owner.headers)
+        assert same.status_code == 200
+        assert same.json()["language"] == "ru"
+
 
 class TestDeactivation:
     def test_lifecycle(self, client: TestClient, audit: InMemoryAuditRecorder) -> None:
@@ -178,7 +199,7 @@ class TestDeactivation:
         _, seller = create_seller(client, owner, business["id"])
         url = f"{BASE}/{business['id']}"
         seen = client.get(url, headers=seller.headers).json()
-        assert (seen["my_role"], seen["my_permissions"]) == ("seller", ["business:read"])
+        assert (seen["my_role"], seen["my_permissions"]) == ("seller", ["business:read", "product:read"])
         assert client.get(f"{url}/settings", headers=seller.headers).status_code == 200
         assert client.patch(url, json={"city": "X City"}, headers=seller.headers).status_code == 403
         assert (

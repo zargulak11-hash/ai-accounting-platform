@@ -94,6 +94,32 @@ def create_seller(
     return response.json(), seller
 
 
+def product_payload(**overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {"name": "Coca-Cola 0.5 L", "selling_price": "7.00"}
+    payload.update(overrides)
+    return {k: v for k, v in payload.items() if v is not None}
+
+
+def create_product(client: TestClient, owner: ApiUser, business_id: str, **overrides: Any) -> dict[str, Any]:
+    response = client.post(
+        f"/api/v1/businesses/{business_id}/products", json=product_payload(**overrides), headers=owner.headers
+    )
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def create_category(
+    client: TestClient, owner: ApiUser, business_id: str, name: str = "Drinks"
+) -> dict[str, Any]:
+    response = client.post(
+        f"/api/v1/businesses/{business_id}/product-categories", json={"name": name}, headers=owner.headers
+    )
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
 # ----------------------------------------------------------------------------- service-level helpers
 
 

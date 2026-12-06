@@ -40,6 +40,13 @@ api/ (routers, deps, presenters)  →  services/  →  repositories/  →  model
 - **Each module owns its tables.** Other modules use its services, never its tables directly.
 - Shared helpers: `services/common.py` (commit with constraint-error mapping, change diffs, audit),
   `services/business_access.py` (tenant authorization, reused by every later module).
+- **Change guards** (`core/guards.py`, composition root `services/guard_registry.py`): when a change in one module
+  must be refused because of data owned by another module (e.g. base currency once products exist; a product's
+  unit once stock exists), the owning module registers a guard and the protected service asks the registry. Guard
+  modules import only their own repositories; only `guard_registry.py` knows guards of several modules, which
+  keeps imports acyclic. Services take the registry in their constructor (tests inject fakes).
+- **Internal read APIs for other modules** (e.g. `services/product_catalog.py`) do no authorization themselves;
+  callers pass a business id they have already authorized.
 
 ## 4. Tenancy and authorization (TECHNICAL, roles DECIDED)
 
@@ -51,7 +58,10 @@ api/ (routers, deps, presenters)  →  services/  →  repositories/  →  model
   - member without permission → **403 PERMISSION_DENIED**
   - write to a deactivated business → **409 BUSINESS_DEACTIVATED**
 - Roles (DECIDED): **owner** (one per business, enforced by a partial unique index) and **seller**.
-  Permissions are `resource:action` codes in `core/permissions.py`; later modules add their codes there.
+  Permissions are `resource:action` codes in `core/permissions.py`; later modules add their codes there
+  (Module 02: `product:read` for both roles, `product:manage` and `product_cost:read` for the owner).
+- Defence in depth: tables of later modules carry `business_id` and reference each other through composite
+  foreign keys `(business_id, …)` (e.g. `products (business_id, id)`), so cross-tenant rows are impossible at the DB level.
 
 ## 5. Authentication (login method DECIDED, mechanism TECHNICAL)
 
@@ -74,14 +84,16 @@ api/ (routers, deps, presenters)  →  services/  →  repositories/  →  model
 - `created_at`/`updated_at` `TIMESTAMPTZ` (UTC, server default `now()`).
 - Enumerations: `VARCHAR` + `CHECK`.
 - **Money:** `NUMERIC(19,4)` in the database, `Decimal` in Python, **decimal strings** in JSON (`"125.50"`),
-  always with a currency code. Never floats. (Module 01 stores no amounts; the rule binds Modules 02–07.)
+  always with a currency code. Never floats. Requests must send strings; JSON numbers are rejected with 422
+  (shared types in `schemas/money.py`, introduced by Module 02).
 - Optimistic locking (`version` column) for records edited by several people.
 - Business data is never hard-deleted by the API (deactivate/restore).
 
 ## 7. API conventions (TECHNICAL)
 
 - JSON, `snake_case`, UUID ids, ISO-8601 UTC timestamps.
-- Status codes: 200, 201 (+`Location`), 204, 400 (malformed JSON), 401, 403, 404, 409, 422, 429, 500.
+- Status codes: 200, 201 (+`Location` when the created resource has its own `GET` endpoint), 204,
+  400 (malformed JSON), 401, 403, 404, 409, 422, 429, 500.
 - **Error envelope** (every error):
   `{"error": {"code": "STABLE_CODE", "message": "user-friendly text", "details": [{"field": "...", "message": "..."}], "request_id": "..."}}`
 - Lists: `?page=1&page_size=25` (max 100), `?sort=field|-field`, `?q=` search → `{items, page, page_size, total}`.
@@ -107,8 +119,13 @@ Environment variables with prefix `FINLEDIQ_` (or `backend/.env`); see `backend/
 - Linear Alembic history; one revision per module change; reviewed in the PR.
 - **Never edit a migration that has been applied to a shared database; never delete migrations.**
 - Upgrades must not drop data. Downgrades are for development/test databases only.
+- **Explicit target, fail closed:** an Alembic command that connects must name its database
+  (`-x target=finlediq` or `-x target=finlediq_test`); the name is checked against the configured URLs
+  (`app/core/migration_target.py`). There is no fallback to the application database; missing, unknown or
+  ambiguous targets are refused before connecting. Offline SQL (`--sql`), `heads` and `history` need no target.
 - History: `0001_company_tables` (old Company module, preserved) → `0002_mini_business_access`
-  (users, sessions, rename company → business).
+  (users, sessions, rename company → business) → `0003_mini_products_barcodes` (product categories, products,
+  product barcodes).
 
 ## 11. Testing (TECHNICAL)
 

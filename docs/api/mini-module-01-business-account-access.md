@@ -19,6 +19,7 @@ Field names and codes below are a **contract**: they will not change without a d
 | Refresh token | Lives up to **30 days** from sign-in (`refresh_token_expires_at`). **Changes on every refresh** — always store the newest one; an old one ends the session. |
 | Request ID | Every response has header `X-Request-ID`; show it in "something went wrong" messages. |
 | Unknown fields | Sending fields that are not documented returns **422** — never send `id`, `status`, `role`, etc. |
+| Permissions | Check `my_permissions` with `includes(...)`. **Never compare the whole list**: later modules add codes (Module 02 added `product:*`). |
 
 ### Error format (all errors)
 
@@ -184,13 +185,15 @@ number, no spaces at the start/end, new password must differ from the current on
   "status": "active",
   "deactivated_at": null,
   "my_role": "owner",
-  "my_permissions": ["business:deactivate", "business:read", "business:restore", "business:update", "business_settings:update", "member:manage", "member:read"],
+  "my_permissions": ["business:deactivate", "business:read", "business:restore", "business:update", "business_settings:update", "member:manage", "member:read", "product:manage", "product:read", "product_cost:read"],
   "version": 1,
   "created_at": "2026-11-26T10:05:00Z",
   "updated_at": "2026-11-26T10:05:00Z"
 }
 ```
-**Use `my_permissions` to show/hide buttons.** A seller gets `["business:read"]`.
+**Use `my_permissions` to show/hide buttons** (with `includes`). A seller gets `["business:read", "product:read"]`
+(since Module 02; previously `["business:read"]`). Product permissions are described in the
+[Module 02 contract](mini-module-02-products-barcodes.md).
 
 ### 3.1 Create — `POST /businesses` · Bearer · any signed-in user
 
@@ -248,9 +251,19 @@ Errors: `409 BUSINESS_NOT_DEACTIVATED`.
 
 Any subset of `base_currency` (ISO code), `timezone` (IANA, e.g. `Asia/Dushanbe`), `language` (`tg`|`ru`|`en`),
 `date_format` (`DD.MM.YYYY`|`YYYY-MM-DD`|`DD/MM/YYYY`|`MM/DD/YYYY`), optional `version`. Values cannot be `null`.
-→ `200` settings object. Errors: `409 VERSION_CONFLICT` · `409 BUSINESS_DEACTIVATED` · `422`.
+→ `200` settings object. Errors: `409 VERSION_CONFLICT` · `409 BUSINESS_DEACTIVATED` · `422` ·
+`409 BASE_CURRENCY_LOCKED` (field `base_currency`).
 
-> Planned (Module 04): base currency will be locked once the first sale exists.
+**Base-currency lock (since Module 02):** once the business has at least one product (active or deactivated),
+a **different** `base_currency` is refused with `409 BASE_CURRENCY_LOCKED`, and nothing in the request is saved.
+Sending the current currency, or changing only other settings, still works. Disable the currency field when the
+business has products. Module 04 will extend the same lock to sales.
+
+```json
+{ "error": { "code": "BASE_CURRENCY_LOCKED", "message": "The base currency cannot be changed after products have been added.",
+  "details": [{ "field": "base_currency", "message": "The base currency is locked because this business already has products." }],
+  "request_id": "6f0c2b8e5d3a4f61a2b9c7d8e1f0a3b4" } }
+```
 
 ---
 
@@ -322,3 +335,4 @@ deactivated businesses are read-only; the phone number is the sign-in identity a
 | Date | Change |
 |---|---|
 | 2026-11-26 | First version (Module 01 backend). |
+| 2026-11-30 | **Module 02 change notice (additive):** `my_permissions` gained `product:read` (owner, seller), `product:manage` and `product_cost:read` (owner); seller list is now `["business:read", "product:read"]`. New error `409 BASE_CURRENCY_LOCKED` on `PATCH /businesses/{id}/settings` once products exist. No field or response-shape changes. |

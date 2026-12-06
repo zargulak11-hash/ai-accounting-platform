@@ -42,6 +42,21 @@ class BusinessNotDeactivatedError(ConflictError):
     message = "This business is active, so there is nothing to restore."
 
 
+class BaseCurrencyLockedError(ConflictError):
+    code = "BASE_CURRENCY_LOCKED"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The base currency cannot be changed after products have been added.",
+            details=[
+                {
+                    "field": "base_currency",
+                    "message": "The base currency is locked because this business already has products.",
+                }
+            ],
+        )
+
+
 class VersionConflictError(ConflictError):
     code = "VERSION_CONFLICT"
     message = "This information was changed by someone else. Reload and try again."

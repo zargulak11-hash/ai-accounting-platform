@@ -46,8 +46,12 @@ branches; logo file upload (only a URL field); products, sales, payments (Module
 | `business:deactivate`, `business:restore` | ✓ | |
 | `member:read` — list staff | ✓ | |
 | `member:manage` — create/deactivate sellers, reset seller password | ✓ | |
+| `product:read` — list/search/view/look up products, list categories *(added by Module 02)* | ✓ | ✓ |
+| `product:manage` — manage products, barcodes, categories *(added by Module 02)* | ✓ | |
+| `product_cost:read` — see purchase prices *(added by Module 02)* | ✓ | |
 
 Every signed-in user may: view/update own profile, change own password, create a new business (becoming its owner).
+Module 02 product permissions: [Module 02 spec §15](../module-02-products-barcodes/MODULE_SPEC.md).
 Seller checkout permissions are added by Module 04.
 
 ## 5. User workflows
@@ -131,8 +135,14 @@ Standard envelope (ARCHITECTURE §7). Module-specific codes: `INVALID_CREDENTIAL
 `TOKEN_EXPIRED`, `SESSION_ENDED`, `INVALID_REFRESH_TOKEN`, `PASSWORD_CHANGE_REQUIRED`, `PHONE_ALREADY_REGISTERED`,
 `WEAK_PASSWORD`, `INVALID_CURRENT_PASSWORD`, `DUPLICATE_BUSINESS`, `BUSINESS_DEACTIVATED`,
 `BUSINESS_ALREADY_DEACTIVATED`, `BUSINESS_NOT_DEACTIVATED`, `CONFIRMATION_MISMATCH`, `VERSION_CONFLICT`,
-`OWNER_MEMBER_IMMUTABLE`, `MEMBER_HAS_OTHER_BUSINESSES`, plus the generic `VALIDATION_ERROR`, `MALFORMED_REQUEST`,
-`NOT_AUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `INTERNAL_ERROR`.
+`OWNER_MEMBER_IMMUTABLE`, `MEMBER_HAS_OTHER_BUSINESSES`, `BASE_CURRENCY_LOCKED` *(since Module 02)*, plus the
+generic `VALIDATION_ERROR`, `MALFORMED_REQUEST`, `NOT_AUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `INTERNAL_ERROR`.
+
+**Base-currency lock (since Module 02):** `update_settings` refuses a different `base_currency` with
+`409 BASE_CURRENCY_LOCKED` when a registered change guard blocks it (today: the business has products). The
+settings row is locked `FOR UPDATE` before the guards run; product creation holds `FOR SHARE` on the same row, so
+the two cannot race. Mechanism: `app/core/guards.py`, composition root `app/services/guard_registry.py`
+([Module 02 spec §11](../module-02-products-barcodes/MODULE_SPEC.md)).
 
 ## 11. Security
 
@@ -191,6 +201,8 @@ frontend developer.
 4. Is a persistent audit log (who changed what) required in Mini, and who may view it?
 5. Which business profile fields are required in Tajikistan (e.g. INN/tax number mandatory?). Today all except name are optional.
 6. Should base currency be locked once the first sale exists (Module 04)? (Proposed: yes.)
+   *Partly answered 2026-11-29 (Module 02, D-06): locked once the business has products; implemented. Module 04
+   adds the sales guard.*
 7. Session length: 30-day absolute sign-in for shop devices acceptable?
 
 ## 15. Change history
@@ -198,3 +210,4 @@ frontend developer.
 | Date | Change |
 |---|---|
 | 2026-11-26 | Created for FINLEDIQ Mini; replaces the superseded "Company Management" module. Decisions: phone+password, owner+seller, TJS/Asia/Dushanbe/tg-ru-en. |
+| 2026-11-30 | Module 02 changes M01-1…M01-8 (approved): product permissions added (seller gets `product:read`); base-currency lock with change guards and settings row locking (`BASE_CURRENCY_LOCKED`); tests updated/added. Verification numbers in §13 are those of 2026-11-27; the current suite is reported in the Module 02 spec §25. |

@@ -15,6 +15,8 @@ from app.services.auth_errors import PasswordChangeRequiredError
 from app.services.auth_service import AuthService, ClientInfo
 from app.services.business_service import BusinessService
 from app.services.member_service import MemberService
+from app.services.product_category_service import ProductCategoryService
+from app.services.product_service import ProductService
 
 DbSession = Annotated[Session, Depends(get_db)]
 Audit = Annotated[AuditRecorder, Depends(get_audit_recorder)]
@@ -38,10 +40,20 @@ def get_member_service(session: DbSession, audit: Audit) -> MemberService:
     return MemberService(session, audit)
 
 
+def get_product_service(session: DbSession, audit: Audit) -> ProductService:
+    return ProductService(session, audit)
+
+
+def get_product_category_service(session: DbSession, audit: Audit) -> ProductCategoryService:
+    return ProductCategoryService(session, audit)
+
+
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
 BusinessServiceDep = Annotated[BusinessService, Depends(get_business_service)]
 MemberServiceDep = Annotated[MemberService, Depends(get_member_service)]
+ProductServiceDep = Annotated[ProductService, Depends(get_product_service)]
+ProductCategoryServiceDep = Annotated[ProductCategoryService, Depends(get_product_category_service)]
 
 
 def client_info(request: Request) -> ClientInfo:
