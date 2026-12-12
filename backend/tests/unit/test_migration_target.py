@@ -8,10 +8,12 @@ import pytest
 from app.core.migration_target import (
     ALLOWED_TARGETS,
     DATABASE_URL_ENV,
+    MIGRATION_OWNER_ROLE,
     TEST_DATABASE_URL_ENV,
     MigrationTarget,
     MigrationTargetError,
     configured_database_urls,
+    select_migration_role,
     select_migration_target,
 )
 
@@ -165,3 +167,27 @@ class TestConfiguredUrls:
         monkeypatch.delenv(DATABASE_URL_ENV, raising=False)
         monkeypatch.delenv(TEST_DATABASE_URL_ENV, raising=False)
         assert configured_database_urls() == {DATABASE_URL_ENV: None, TEST_DATABASE_URL_ENV: None}
+
+
+class TestMigrationRole:
+    def test_local_runs_need_no_role(self) -> None:
+        assert select_migration_role(None, deployed=False) is None
+
+    def test_owner_role_is_accepted_locally_and_deployed(self) -> None:
+        assert select_migration_role(MIGRATION_OWNER_ROLE, deployed=False) == MIGRATION_OWNER_ROLE
+        assert select_migration_role(MIGRATION_OWNER_ROLE, deployed=True) == MIGRATION_OWNER_ROLE
+
+    def test_deployed_runs_require_the_role(self) -> None:
+        with pytest.raises(MigrationTargetError, match="-x role=finlediq_owner"):
+            select_migration_role(None, deployed=True)
+
+    @pytest.mark.parametrize(
+        "role",
+        ["", " ", "postgres", "finlediq_app", "FINLEDIQ_OWNER", 'finlediq_owner"; DROP TABLE users; --'],
+    )
+    def test_any_other_role_is_refused_without_echoing_it(self, role: str) -> None:
+        with pytest.raises(MigrationTargetError) as info:
+            select_migration_role(role, deployed=False)
+        assert "Unknown migration role" in str(info.value)
+        if role.strip():
+            assert role not in str(info.value)

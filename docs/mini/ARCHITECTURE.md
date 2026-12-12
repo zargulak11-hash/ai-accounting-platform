@@ -3,6 +3,12 @@
 > **Status:** ACTIVE (replaces the earlier 30-module FINLEDIQ plan, which is no longer part of the repository).
 > Labels: **DECIDED** = approved by the product owner · **TECHNICAL** = engineering decision, may be revised
 > by the team · **OPEN** = needs a product-owner decision (see the list at the end).
+>
+> **Superseded in part (2026-12-12):** confirmed product requirement
+> [PR-01 "one shop = one shop account"](DECISION_REGISTER.md#pr-01--one-shop--one-shop-account-confirmed):
+> employees get no separate logins, and there are no seller/staff accounts in Mini. Where this document describes
+> seller checkout (§1), the seller role (§4) or seller accounts (§5), PR-01 wins. The full rewrite is item D-01
+> (pending); the backend code is unchanged.
 
 ## 1. Product context (DECIDED)
 

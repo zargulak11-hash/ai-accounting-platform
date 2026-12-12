@@ -12,6 +12,8 @@ configurable-roles feature (FINLEDIQ Business) can reuse the same codes.
 
 from enum import StrEnum
 
+from app.core.config import get_settings
+
 
 class Permission(StrEnum):
     BUSINESS_READ = "business:read"
@@ -44,3 +46,10 @@ def role_has_permission(role: MemberRole, permission: Permission) -> bool:
 
 def permissions_for(role: MemberRole) -> list[str]:
     return sorted(p.value for p in ROLE_PERMISSIONS[role])
+
+
+def accessible_roles() -> tuple[MemberRole, ...]:
+    """Roles whose memberships grant access. Sellers only while staff accounts are enabled (§13, D-04)."""
+    if get_settings().staff_accounts_enabled:
+        return tuple(MemberRole)
+    return (MemberRole.OWNER,)

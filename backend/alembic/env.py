@@ -7,6 +7,10 @@ Where the database comes from (fail closed, see ``app/core/migration_target.py``
 * The ``alembic`` command line must name its target: ``-x target=finlediq`` or ``-x target=finlediq_test``.
   The name is checked against FINLEDIQ_DATABASE_URL / FINLEDIQ_TEST_DATABASE_URL before any engine is created.
   There is no fallback to the application database.
+* ``-x role=finlediq_owner`` makes Alembic ``SET ROLE`` before migrating, so every object it creates is owned
+  by that role (deployed databases are migrated by finlediq_migrator, which may only SET ROLE to the owner and
+  inherits nothing). Required in staging/production; the only accepted value. Not applied to a connection
+  passed in by code: its owner decides the role.
 * Offline mode (``--sql``) never connects and needs no target.
 """
 
@@ -18,7 +22,13 @@ from sqlalchemy import Connection, engine_from_config, pool
 
 from alembic import context
 from app.core.driver import ensure_postgres_driver
-from app.core.migration_target import MigrationTargetError, configured_database_urls, select_migration_target
+from app.core.migration_target import (
+    MigrationTargetError,
+    assume_migration_role,
+    configured_database_urls,
+    select_migration_role,
+    select_migration_target,
+)
 from app.models import Base
 
 ensure_postgres_driver()
@@ -59,6 +69,17 @@ def _resolve_command_line_url() -> str:
     return selected.url
 
 
+def _migration_role() -> str | None:
+    """``-x role=...`` checked before anything connects; required when the settings say deployed."""
+    from app.core.config import get_settings  # noqa: PLC0415 - read lazily, only for online runs
+
+    role = context.get_x_argument(as_dictionary=True).get("role")
+    try:
+        return select_migration_role(role, deployed=get_settings().is_deployed)
+    except MigrationTargetError as exc:
+        raise CommandError(str(exc)) from None
+
+
 def run_migrations_offline() -> None:
     _configure(url=config.get_main_option("sqlalchemy.url") or None)
     with context.begin_transaction():
@@ -75,10 +96,14 @@ def run_migrations_online() -> None:
     # ``cmd_opts`` is set only by the command line; a Config built in code (tests) has none.
     if config.cmd_opts is not None or not config.get_main_option("sqlalchemy.url"):
         config.set_main_option("sqlalchemy.url", _resolve_command_line_url().replace("%", "%%"))
+    role = _migration_role()
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}), prefix="sqlalchemy.", poolclass=pool.NullPool
     )
     with connectable.connect() as connection:
+        if role is not None:
+            assume_migration_role(connection, role)
+            logger.info("Migrating as role: %s", role)
         _configure(connection=connection)
         with context.begin_transaction():
             context.run_migrations()

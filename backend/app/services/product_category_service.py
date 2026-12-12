@@ -64,10 +64,10 @@ class ProductCategoryService:
             status=CategoryStatus.ACTIVE.value,
         )
         self._repo.add(category)
-        commit(self._session, _UNIQUE_ERRORS)
         self._record(
             "product_category.created", category, principal, {"name": {"old": None, "new": data.name}}
         )
+        commit(self._session, _UNIQUE_ERRORS)
         return CategoryView(category, 0)
 
     def rename_category(
@@ -84,8 +84,8 @@ class ProductCategoryService:
                 self._fail(DuplicateCategoryError())
             change = {"name": {"old": category.name, "new": data.name}}
             category.name, category.name_normalized = data.name, normalized
-            commit(self._session, _UNIQUE_ERRORS)
             self._record("product_category.updated", category, principal, change)
+            commit(self._session, _UNIQUE_ERRORS)
         return self._view(access, category)
 
     def deactivate_category(
@@ -126,13 +126,13 @@ class ProductCategoryService:
         change = {"status": {"old": category.status, "new": status.value}}
         category.status = status.value
         category.deactivated_at = datetime.now(UTC) if status is CategoryStatus.DEACTIVATED else None
-        commit(self._session)
         action = (
             "product_category.deactivated"
             if status is CategoryStatus.DEACTIVATED
             else "product_category.restored"
         )
         self._record(action, category, principal, change)
+        commit(self._session)
         return self._view(access, category)
 
     def _fail(self, error: Exception) -> NoReturn:

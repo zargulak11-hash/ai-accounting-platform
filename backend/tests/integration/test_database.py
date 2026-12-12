@@ -391,7 +391,7 @@ class TestMigrations:
         with engine.connect() as connection:
             assert MigrationContext.configure(connection).get_current_revision() == head
 
-    def test_head_is_0003(self, engine: Engine) -> None:
+    def test_head_is_0004(self, engine: Engine) -> None:
         with engine.connect() as connection:
             version: str = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert version == "0003_mini_products_barcodes"
+        assert version == "0004_mini_account_security"

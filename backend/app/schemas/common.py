@@ -31,5 +31,6 @@ def error_responses(*codes: int) -> dict[int | str, dict[str, Any]]:
         409: "Conflict with the current state (duplicate, deactivated company, stale version).",
         422: "Validation failed; see `details` for field-level messages.",
         429: "Too many attempts; see the `Retry-After` header.",
+        503: "The feature is temporarily unavailable (e.g. no SMS provider configured).",
     }
     return {code: {"model": ErrorResponse, "description": descriptions[code]} for code in codes}

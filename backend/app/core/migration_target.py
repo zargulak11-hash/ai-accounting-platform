@@ -9,6 +9,16 @@ names its target, and the name is checked against the database names of the conf
 ``select_migration_target`` is pure (no I/O, no connection) so every refusal is unit-tested. Error messages
 name only environment variables and allowed targets: never a URL, password or the raw ``target`` value (a
 mistyped value could itself be a URL with credentials).
+
+Migration role (Module 01.1, N-4). Deployed databases are migrated by the login ``finlediq_migrator``, which
+does NOT inherit the privileges of ``finlediq_owner`` and may only ``SET ROLE`` to it. ``SET ROLE`` is needed
+either way: PostgreSQL makes the CURRENT role the owner of every object a migration creates, so without it the
+tables would belong to the migrator login. Alembic switches role when given ``-x role=finlediq_owner``:
+
+    python -m alembic -x target=finlediq -x role=finlediq_owner upgrade head
+
+Only that role name is accepted, and staging/production refuse to migrate without it. Local and test databases
+keep their single owner login and need no role.
 """
 
 from collections.abc import Mapping
@@ -16,7 +26,7 @@ from dataclasses import dataclass, field
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import make_url
+from sqlalchemy import Connection, make_url, text
 from sqlalchemy.exc import ArgumentError
 
 DATABASE_URL_ENV = "FINLEDIQ_DATABASE_URL"
@@ -26,11 +36,42 @@ DEVELOPMENT_DATABASE = "finlediq"
 TEST_DATABASE = "finlediq_test"
 ALLOWED_TARGETS: tuple[str, ...] = (DEVELOPMENT_DATABASE, TEST_DATABASE)
 
+MIGRATION_OWNER_ROLE = "finlediq_owner"
+"""The only role Alembic may switch to (``-x role=...``); it owns every database object when deployed."""
+
 _USAGE = "Use: python -m alembic -x target=<" + "|".join(ALLOWED_TARGETS) + "> <command>."
+_ROLE_USAGE = f"Use: -x role={MIGRATION_OWNER_ROLE}."
 
 
 class MigrationTargetError(Exception):
     """The Alembic target is missing, unknown, unconfigured or ambiguous. The message is safe to print."""
+
+
+def select_migration_role(role: str | None, *, deployed: bool) -> str | None:
+    """The role to ``SET ROLE`` to before migrating, or ``None``. Pure; the raw value is never echoed."""
+    if role is None:
+        if deployed:
+            raise MigrationTargetError(
+                "Staging/production databases are migrated as finlediq_migrator with "
+                f"-x role={MIGRATION_OWNER_ROLE} (see backend/scripts/provision_db_roles.sql)."
+            )
+        return None
+    if role != MIGRATION_OWNER_ROLE:
+        raise MigrationTargetError(f"Unknown migration role. {_ROLE_USAGE}")
+    return role
+
+
+def assume_migration_role(connection: Connection, role: str) -> None:
+    """``SET ROLE`` for the rest of this connection (Alembic uses a dedicated, unpooled one) and verify it.
+
+    Fails (database error) if the role does not exist or the login may not switch to it.
+    """
+    quoted = connection.dialect.identifier_preparer.quote(role)
+    connection.execute(text(f"SET ROLE {quoted}"))
+    current: str = connection.execute(text("SELECT current_user")).scalar_one()
+    if current != role:  # pragma: no cover - PostgreSQL either switches or raises
+        raise MigrationTargetError("SET ROLE did not take effect; refusing to migrate.")
+    connection.commit()  # SET ROLE is session-level; end the implicit transaction before Alembic begins
 
 
 @dataclass(frozen=True)

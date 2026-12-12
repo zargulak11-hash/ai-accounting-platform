@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, Select, UnaryExpression, and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.permissions import MemberRole
+from app.core.permissions import MemberRole, accessible_roles
 from app.models.business import Business, BusinessMember, BusinessSettings, BusinessStatus, MemberStatus
 from app.schemas.business import BusinessSort, BusinessStatusFilter
 
@@ -44,11 +44,20 @@ def _escape_like(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _usable_role() -> ColumnElement[bool]:
+    """Seller memberships grant nothing while staff accounts are disabled (Directive §13, D-04 Option A).
+
+    The rows stay unchanged; re-enabling ``staff_accounts_enabled`` restores today's behaviour exactly.
+    """
+    return BusinessMember.role.in_([r.value for r in accessible_roles()])
+
+
 def _active_membership_join(user_id: uuid.UUID) -> ColumnElement[bool]:
     return and_(
         BusinessMember.business_id == Business.id,
         BusinessMember.user_id == user_id,
         BusinessMember.status == MemberStatus.ACTIVE.value,
+        _usable_role(),
     )
 
 
@@ -125,7 +134,7 @@ class BusinessRepository:
         stmt = (
             select(BusinessMember, Business)
             .join(Business, Business.id == BusinessMember.business_id)
-            .where(BusinessMember.user_id == user_id)
+            .where(BusinessMember.user_id == user_id, _usable_role())
             .order_by(func.lower(Business.name), Business.id)
         )
         return [(m, b) for m, b in self._session.execute(stmt).all()]
