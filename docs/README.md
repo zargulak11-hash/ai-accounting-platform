@@ -16,8 +16,9 @@ for the backend and frontend developers.
 
 | # | Module | Specification | Frontend API contract | Backend | Frontend |
 |---|---|---|---|---|---|
-| 01 | Business Account & Access | [MODULE_SPEC.md](mini/modules/module-01-business-account-access/MODULE_SPEC.md) | [mini-module-01-business-account-access.md](api/mini-module-01-business-account-access.md) | Implemented, 211 tests passing | Not started |
-| 02–07 | Products, Purchases & Stock, Sales & Checkout, Customers & Debts, Expenses, Daily Report | Requirements pending | — | Not started | Not started |
+| 01 | Business Account & Access | [MODULE_SPEC.md](mini/modules/module-01-business-account-access/MODULE_SPEC.md) | [mini-module-01-business-account-access.md](api/mini-module-01-business-account-access.md) | Implemented (extended by Module 02: product permissions, base-currency lock) | Not started |
+| 02 | Products & Barcodes | [MODULE_SPEC.md](mini/modules/module-02-products-barcodes/MODULE_SPEC.md) | [mini-module-02-products-barcodes.md](api/mini-module-02-products-barcodes.md) | Implemented; full suite passing (see spec §25) | Not started |
+| 03–07 | Purchases & Stock, Sales & Checkout, Customers & Debts, Expenses, Daily Report | Requirements pending | — | Not started | Not started |
 
 ## How we work
 

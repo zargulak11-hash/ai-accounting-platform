@@ -2,7 +2,9 @@
 
 from collections.abc import Iterable
 
+from app.core.units import UNITS, Unit
 from app.models.business import Business, BusinessMember, BusinessSettings
+from app.models.product import Product, ProductStatus
 from app.models.user import User
 from app.schemas.auth import AuthResponse, MeResponse, MyBusinessMembership, TokenPair, UserResponse
 from app.schemas.business import (
@@ -12,10 +14,23 @@ from app.schemas.business import (
     BusinessSummary,
 )
 from app.schemas.member import MemberListResponse, MemberResponse
+from app.schemas.product import (
+    CategoryListResponse,
+    CategoryRef,
+    CategoryResponse,
+    ProductBarcodeResponse,
+    ProductListResponse,
+    ProductResponse,
+    UnitLabelsResponse,
+    UnitListResponse,
+    UnitResponse,
+)
 from app.services.account_service import AccountView
 from app.services.auth_service import AuthResult, IssuedTokens
 from app.services.business_access import BusinessAccess
 from app.services.business_service import BusinessPage
+from app.services.product_category_service import CategoryView
+from app.services.product_service import ProductContext, ProductPage, ProductResult
 
 
 def _columns(obj: object, fields: Iterable[str]) -> dict[str, object]:
@@ -116,3 +131,65 @@ def member_response(member: BusinessMember) -> MemberResponse:
 
 def member_list_response(members: list[BusinessMember]) -> MemberListResponse:
     return MemberListResponse(items=[member_response(m) for m in members], total=len(members))
+
+
+# ----------------------------------------------------------------------------- products (Module 02)
+
+
+def _product(product: Product, context: ProductContext) -> ProductResponse:
+    """The ONLY place a product becomes a response: purchase prices are removed for non-cost viewers."""
+    return ProductResponse(
+        id=product.id,
+        name=product.name,
+        description=product.description,
+        sku=product.sku,
+        unit=Unit(product.unit),
+        category=None if product.category is None else CategoryRef.model_validate(product.category),
+        purchase_price=product.purchase_price if context.can_see_cost else None,
+        selling_price=product.selling_price,
+        currency=context.currency,
+        barcodes=[ProductBarcodeResponse.model_validate(b) for b in product.barcodes],
+        status=ProductStatus(product.status),
+        deactivated_at=product.deactivated_at,
+        version=product.version,
+        created_at=product.created_at,
+        updated_at=product.updated_at,
+    )
+
+
+def product_response(result: ProductResult) -> ProductResponse:
+    return _product(result.product, result.context)
+
+
+def product_list_response(page: ProductPage) -> ProductListResponse:
+    return ProductListResponse(
+        items=[_product(p, page.context) for p in page.items],
+        page=page.page,
+        page_size=page.page_size,
+        total=page.total,
+    )
+
+
+def category_response(view: CategoryView) -> CategoryResponse:
+    category = view.category
+    return CategoryResponse.model_validate(
+        {**_columns(category, CategoryResponse.model_fields), "product_count": view.product_count}
+    )
+
+
+def category_list_response(views: list[CategoryView]) -> CategoryListResponse:
+    return CategoryListResponse(items=[category_response(v) for v in views], total=len(views))
+
+
+def unit_list_response() -> UnitListResponse:
+    return UnitListResponse(
+        items=[
+            UnitResponse(
+                code=info.code,
+                fractional=info.fractional,
+                quantity_decimals=info.quantity_decimals,
+                labels=UnitLabelsResponse(tg=info.labels.tg, ru=info.labels.ru, en=info.labels.en),
+            )
+            for info in UNITS.values()
+        ]
+    )

@@ -3,6 +3,7 @@
 Authorization is delegated to ``BusinessAccessService``; routes contain no business logic.
 """
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.core.audit import AuditRecorder
+from app.core.guards import ChangeGuardRegistry, GuardContext, GuardedChange
 from app.core.permissions import MemberRole, Permission
 from app.core.reference_data import normalize_identifier
 from app.core.security import Principal
@@ -25,12 +27,16 @@ from app.schemas.business import (
 )
 from app.services.business_access import BusinessAccess, BusinessAccessService
 from app.services.business_errors import (
+    BaseCurrencyLockedError,
     BusinessAlreadyDeactivatedError,
     BusinessNotDeactivatedError,
     ConfirmationMismatchError,
     DuplicateBusinessError,
 )
 from app.services.common import apply_changes, check_version, commit, flush, record
+from app.services.guard_registry import default_guard_registry
+
+logger = logging.getLogger("finlediq.guards")
 
 _ENTITY = "business"
 _SETTINGS_ENTITY = "business_settings"
@@ -68,11 +74,15 @@ def _normalized(value: str | None) -> str | None:
 
 
 class BusinessService:
-    def __init__(self, session: Session, audit: AuditRecorder) -> None:
+    def __init__(
+        self, session: Session, audit: AuditRecorder, guards: ChangeGuardRegistry | None = None
+    ) -> None:
         self._session = session
         self._repo = BusinessRepository(session)
         self._access = BusinessAccessService(session)
         self._audit = audit
+        # Default = full registry, so the base-currency lock is enforced wherever the service is built.
+        self._guards = guards if guards is not None else default_guard_registry()
 
     # ================================================================= queries
 
@@ -175,8 +185,16 @@ class BusinessService:
             principal, business_id, Permission.BUSINESS_SETTINGS_UPDATE, require_active=True
         )
         settings = access.business.settings
+        changes = data.changes()
+        new_currency = changes.get("base_currency")
+        if new_currency is not None and new_currency != settings.base_currency:
+            # Lock first, then ask the guards: a concurrent product creation holds FOR SHARE on this row,
+            # so it either finished before (and the guard sees it) or waits until we commit.
+            settings = self._repo.lock_settings(business_id, shared=False)
+            if new_currency != settings.base_currency:
+                self._ensure_currency_change_allowed(business_id)
         check_version(settings.version, data.version)
-        diff = apply_changes(settings, data.changes())
+        diff = apply_changes(settings, changes)
         if diff:
             commit(self._session)
             record(
@@ -224,6 +242,15 @@ class BusinessService:
         return access
 
     # ================================================================= internals
+
+    def _ensure_currency_change_allowed(self, business_id: uuid.UUID) -> None:
+        reasons = self._guards.blocking_reasons(
+            GuardedChange.BASE_CURRENCY_CHANGE, self._session, GuardContext(business_id=business_id)
+        )
+        if reasons:
+            logger.info("base currency change blocked business=%s reasons=%s", business_id, reasons)
+            self._session.rollback()
+            raise BaseCurrencyLockedError()
 
     def _ensure_identifiers_unique(
         self, country_code: str, tax_norm: str | None, reg_norm: str | None, *, exclude: uuid.UUID | None

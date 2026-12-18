@@ -12,7 +12,7 @@ from sqlalchemy import ColumnElement, Select, UnaryExpression, and_, case, func,
 from sqlalchemy.orm import Session
 
 from app.core.permissions import MemberRole
-from app.models.business import Business, BusinessMember, BusinessStatus, MemberStatus
+from app.models.business import Business, BusinessMember, BusinessSettings, BusinessStatus, MemberStatus
 from app.schemas.business import BusinessSort, BusinessStatusFilter
 
 _SORT_COLUMNS: dict[BusinessSort, UnaryExpression[Any]] = {
@@ -77,6 +77,20 @@ class BusinessRepository:
         )
         row = self._session.execute(stmt).first()
         return None if row is None else (row[0], row[1])
+
+    def lock_settings(self, business_id: uuid.UUID, *, shared: bool) -> BusinessSettings:
+        """Row-lock the settings of an (already authorized) business until the transaction ends.
+
+        ``shared=False`` → ``FOR UPDATE`` (base-currency change); ``shared=True`` → ``FOR SHARE`` (writers of
+        data that depends on the currency, e.g. product creation). The loaded object is refreshed.
+        """
+        stmt = (
+            select(BusinessSettings)
+            .where(BusinessSettings.business_id == business_id)
+            .with_for_update(read=shared)
+            .execution_options(populate_existing=True)
+        )
+        return self._session.scalars(stmt).one()
 
     def list_for_member(self, query: BusinessListQuery) -> tuple[list[tuple[Business, str]], int]:
         base = self._filtered(

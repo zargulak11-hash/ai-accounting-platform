@@ -54,3 +54,12 @@ class BusinessAccessService:
         if require_active and business.status != BusinessStatus.ACTIVE.value:
             raise BusinessDeactivatedError()
         return BusinessAccess(business=business, member=member, role=role)
+
+    def lock_settings_for_share(self, access: BusinessAccess) -> None:
+        """Hold a shared lock on the business settings until commit/rollback.
+
+        Called by writers whose data depends on the base currency (Module 02 product creation), so a
+        concurrent base-currency change (which takes ``FOR UPDATE`` and then runs its guards) can never slip
+        between them. Takes an authorized ``BusinessAccess`` so it cannot be used without authorization.
+        """
+        self._repo.lock_settings(access.business.id, shared=True)

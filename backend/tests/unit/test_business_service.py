@@ -7,9 +7,11 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.errors import PermissionDeniedError
+from app.core.guards import ChangeGuardRegistry, GuardContext, GuardedChange
 from app.core.permissions import MemberRole
 from app.core.security import Principal
-from app.models.business import Business, BusinessMember
+from app.models.business import Business, BusinessMember, BusinessSettings
+from app.models.product import Product
 from app.repositories.business_repository import BusinessRepository
 from app.schemas.business import (
     BusinessCreate,
@@ -18,7 +20,9 @@ from app.schemas.business import (
     BusinessStatusFilter,
     BusinessUpdate,
 )
+from app.schemas.product import ProductCreate
 from app.services.business_errors import (
+    BaseCurrencyLockedError,
     BusinessAlreadyDeactivatedError,
     BusinessDeactivatedError,
     BusinessNotDeactivatedError,
@@ -28,6 +32,7 @@ from app.services.business_errors import (
     VersionConflictError,
 )
 from app.services.business_service import BusinessService
+from app.services.product_service import ProductService
 from tests.conftest import InMemoryAuditRecorder
 from tests.factories import make_user, principal_for
 
@@ -215,6 +220,109 @@ class TestUpdate:
         )
         assert (settings.base_currency, settings.language, settings.version) == ("USD", "ru", 2)
         assert audit.events[-1].action == "business_settings.updated"
+
+
+class TestBaseCurrencyLock:
+    """M01-3…M01-6: the base currency cannot change once the business has products (D-06)."""
+
+    def _with_product(self, db_session: Session, audit: InMemoryAuditRecorder) -> tuple[Principal, uuid.UUID]:
+        owner = principal_for(make_user(db_session))
+        business_id = BusinessService(db_session, audit).create_business(owner, _data()).business.id
+        ProductService(db_session, audit).create_product(
+            owner, business_id, ProductCreate.model_validate({"name": "Bread", "selling_price": "3"})
+        )
+        return owner, business_id
+
+    def test_change_allowed_without_products(self, service: BusinessService, db_session: Session) -> None:
+        owner = principal_for(make_user(db_session))
+        access = service.create_business(owner, _data())
+        settings = service.update_settings(
+            owner, access.business.id, BusinessSettingsUpdate(base_currency="USD")
+        )
+        assert settings.base_currency == "USD"
+
+    def test_change_blocked_with_products(
+        self, service: BusinessService, db_session: Session, audit: InMemoryAuditRecorder
+    ) -> None:
+        owner, business_id = self._with_product(db_session, audit)
+        with pytest.raises(BaseCurrencyLockedError) as exc:
+            service.update_settings(
+                owner, business_id, BusinessSettingsUpdate(base_currency="USD", language="ru")
+            )
+        assert exc.value.code == "BASE_CURRENCY_LOCKED"
+        assert exc.value.details[0]["field"] == "base_currency"
+        settings = service.get_settings(owner, business_id)
+        assert (settings.base_currency, settings.language, settings.version) == (
+            "TJS",
+            "tg",
+            1,
+        )  # nothing saved
+        assert "business_settings.updated" not in audit.actions()
+
+    def test_deactivated_products_also_lock_the_currency(
+        self, service: BusinessService, db_session: Session, audit: InMemoryAuditRecorder
+    ) -> None:
+        owner, business_id = self._with_product(db_session, audit)
+        products = ProductService(db_session, audit)
+        product_id = db_session.scalars(select(Product.id).where(Product.business_id == business_id)).one()
+        products.deactivate_product(owner, business_id, product_id)
+        with pytest.raises(BaseCurrencyLockedError):
+            service.update_settings(owner, business_id, BusinessSettingsUpdate(base_currency="USD"))
+
+    def test_same_currency_and_other_settings_still_allowed(
+        self, service: BusinessService, db_session: Session, audit: InMemoryAuditRecorder
+    ) -> None:
+        owner, business_id = self._with_product(db_session, audit)
+        settings = service.update_settings(
+            owner, business_id, BusinessSettingsUpdate(base_currency="tjs", language="ru", timezone="UTC")
+        )
+        assert (settings.base_currency, settings.language, settings.timezone) == ("TJS", "ru", "UTC")
+
+    def test_guards_come_from_the_injected_registry(
+        self, db_session: Session, audit: InMemoryAuditRecorder
+    ) -> None:
+        owner, business_id = self._with_product(db_session, audit)
+        unguarded = BusinessService(db_session, audit, guards=ChangeGuardRegistry())
+        assert (
+            unguarded.update_settings(
+                owner, business_id, BusinessSettingsUpdate(base_currency="USD")
+            ).base_currency
+            == "USD"
+        )
+
+        class _AlwaysBlocks:
+            reason = "test"
+
+            def blocks(self, session: Session, context: GuardContext) -> bool:
+                return True
+
+        registry = ChangeGuardRegistry()
+        registry.register(GuardedChange.BASE_CURRENCY_CHANGE, _AlwaysBlocks())
+        strict = BusinessService(db_session, audit, guards=registry)
+        empty_owner = principal_for(make_user(db_session))
+        empty = strict.create_business(empty_owner, _data(name="Empty Shop"))
+        with pytest.raises(BaseCurrencyLockedError):
+            strict.update_settings(
+                empty_owner, empty.business.id, BusinessSettingsUpdate(base_currency="EUR")
+            )
+
+    def test_settings_row_is_locked_before_the_guard_runs(
+        self, service: BusinessService, db_session: Session, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        owner = principal_for(make_user(db_session))
+        access = service.create_business(owner, _data())
+        calls: list[str] = []
+        original = BusinessRepository.lock_settings
+
+        def spy(self: BusinessRepository, business_id: uuid.UUID, *, shared: bool) -> BusinessSettings:
+            calls.append(f"lock shared={shared}")
+            return original(self, business_id, shared=shared)
+
+        monkeypatch.setattr(BusinessRepository, "lock_settings", spy)
+        service.update_settings(owner, access.business.id, BusinessSettingsUpdate(language="ru"))
+        assert calls == []  # no currency change → no lock
+        service.update_settings(owner, access.business.id, BusinessSettingsUpdate(base_currency="USD"))
+        assert calls == ["lock shared=False"]
 
 
 class TestDeactivation:

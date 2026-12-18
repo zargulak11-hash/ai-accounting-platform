@@ -130,9 +130,25 @@ class TestPermissions:
     def test_owner_has_every_permission(self) -> None:
         assert all(role_has_permission(MemberRole.OWNER, p) for p in Permission)
 
-    def test_seller_can_only_read_the_business(self) -> None:
-        assert permissions_for(MemberRole.SELLER) == ["business:read"]
+    def test_owner_permission_list_is_exact(self) -> None:
+        assert permissions_for(MemberRole.OWNER) == [
+            "business:deactivate",
+            "business:read",
+            "business:restore",
+            "business:update",
+            "business_settings:update",
+            "member:manage",
+            "member:read",
+            "product:manage",
+            "product:read",
+            "product_cost:read",
+        ]
+
+    def test_seller_can_only_read_the_business_and_catalog(self) -> None:
+        assert permissions_for(MemberRole.SELLER) == ["business:read", "product:read"]
         assert not role_has_permission(MemberRole.SELLER, Permission.MEMBER_READ)
+        assert not role_has_permission(MemberRole.SELLER, Permission.PRODUCT_MANAGE)
+        assert not role_has_permission(MemberRole.SELLER, Permission.PRODUCT_COST_READ)
 
 
 class TestReferenceData:
