@@ -5,6 +5,11 @@
 > Modules 03–07: order and boundaries are a **PROPOSAL** derived from the known Mini workflow and records
 > (products, sales, purchases, expenses, stock balances, customer debts, daily income/expenses). Their
 > detailed requirements do not exist yet and must be approved before each module starts.
+>
+> **Superseded in part (2026-12-12):** confirmed product requirement
+> [PR-01 "one shop = one shop account"](DECISION_REGISTER.md#pr-01--one-shop--one-shop-account-confirmed):
+> no seller/staff accounts in Mini. The "staff (owner/seller)" scope of row 01, the seller checkout in row 04, and
+> the seller-account reason below are superseded. Who records sales is still OPEN (D-09). Full update: D-01 (pending).
 
 Workflow per module: **Backend → Frontend → Integration & testing → acceptance → next module.**
 

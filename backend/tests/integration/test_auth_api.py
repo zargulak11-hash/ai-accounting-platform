@@ -1,8 +1,14 @@
 """HTTP tests: /auth and /me endpoints."""
 
+import uuid
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 
+from app.models.user import AuthSession
 from tests.conftest import InMemoryAuditRecorder
 from tests.factories import DEFAULT_PASSWORD, create_business, login, random_phone, register
 
@@ -80,13 +86,25 @@ class TestRegisterAndLogin:
 
 
 class TestTokens:
-    def test_refresh_rotation_and_reuse_detection(self, client: TestClient) -> None:
+    def test_refresh_rotation_and_reuse_detection(self, client: TestClient, db_session: Session) -> None:
         user = register(client)
         first = client.post("/api/v1/auth/refresh", json={"refresh_token": user.refresh_token})
         assert first.status_code == 200
         new_tokens = first.json()
         assert new_tokens["refresh_token"] != user.refresh_token
 
+        # Module 01.1 (N-1): a repeat within the grace window (a second tab, a lost response) is answered
+        # with the SAME new refresh token instead of ending the session.
+        retry = client.post("/api/v1/auth/refresh", json={"refresh_token": user.refresh_token})
+        assert retry.status_code == 200
+        assert retry.json()["refresh_token"] == new_tokens["refresh_token"]
+
+        # Outside the grace window the old token is treated as stolen.
+        db_session.execute(
+            update(AuthSession)
+            .where(AuthSession.user_id == uuid.UUID(user.id))
+            .values(rotated_at=AuthSession.rotated_at - timedelta(seconds=60))
+        )
         replay = client.post("/api/v1/auth/refresh", json={"refresh_token": user.refresh_token})
         assert replay.status_code == 401
         assert replay.json()["error"]["code"] == "INVALID_REFRESH_TOKEN"

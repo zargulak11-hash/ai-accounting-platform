@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.core.audit import AuditRecorder
+from app.core.config import get_settings
 from app.core.passwords import hash_password
 from app.core.permissions import MemberRole, Permission
 from app.core.security import Principal
@@ -19,7 +20,7 @@ from app.models.user import User
 from app.repositories.business_repository import BusinessRepository
 from app.repositories.user_repository import AuthSessionRepository, UserRepository
 from app.schemas.member import SellerCreate
-from app.services.auth_errors import PhoneAlreadyRegisteredError
+from app.services.auth_errors import FeatureNotAvailableError, PhoneAlreadyRegisteredError
 from app.services.auth_service import PHONE_UNIQUE_ERRORS, RevokeReason, ensure_password_allowed
 from app.services.business_access import BusinessAccessService
 from app.services.business_errors import (
@@ -30,6 +31,12 @@ from app.services.business_errors import (
 from app.services.common import commit, flush, record
 
 _ENTITY = "business_member"
+
+
+def _require_staff_accounts() -> None:
+    """Directive §13: seller sign-in is hidden from Mini unless ``staff_accounts_enabled`` (D-04)."""
+    if not get_settings().staff_accounts_enabled:
+        raise FeatureNotAvailableError()
 
 
 class MemberService:
@@ -48,6 +55,7 @@ class MemberService:
     def create_seller(
         self, principal: Principal, business_id: uuid.UUID, data: SellerCreate
     ) -> BusinessMember:
+        _require_staff_accounts()
         self._access.authorize(principal, business_id, Permission.MEMBER_MANAGE, require_active=True)
         ensure_password_allowed(data.temporary_password, data.phone, field="temporary_password")
         if self._users.get_by_phone(data.phone) is not None:
@@ -69,15 +77,17 @@ class MemberService:
         )
         member.user = user
         self._businesses.add_member(member)
-        commit(self._session, PHONE_UNIQUE_ERRORS)
         self._record(
             "business_member.created", member, principal, {"role": {"old": None, "new": member.role}}
         )
+        commit(self._session, PHONE_UNIQUE_ERRORS)
         return member
 
     def update_status(
         self, principal: Principal, business_id: uuid.UUID, member_id: uuid.UUID, status: MemberStatus
     ) -> BusinessMember:
+        if status is MemberStatus.ACTIVE:
+            _require_staff_accounts()  # deactivating stays possible, so existing records can be cleaned up
         member = self._managed_member(principal, business_id, member_id)
         if member.status == status.value:
             return member
@@ -87,13 +97,14 @@ class MemberService:
             self._sessions.revoke_all_for_user(
                 member.user_id, now=datetime.now(UTC), reason=RevokeReason.MEMBER_DEACTIVATED
             )
-        commit(self._session)
         self._record("business_member.status_changed", member, principal, change)
+        commit(self._session)
         return member
 
     def reset_password(
         self, principal: Principal, business_id: uuid.UUID, member_id: uuid.UUID, temporary_password: str
     ) -> BusinessMember:
+        _require_staff_accounts()
         member = self._managed_member(principal, business_id, member_id)
         if not self._works_only_here(member):
             raise MemberHasOtherBusinessesError()
@@ -104,10 +115,10 @@ class MemberService:
         user.password_changed_at = now
         user.must_change_password = True
         self._sessions.revoke_all_for_user(user.id, now=now, reason=RevokeReason.PASSWORD_RESET)
-        commit(self._session)
         self._record(
             "business_member.password_reset", member, principal, {"password": {"old": "***", "new": "***"}}
         )
+        commit(self._session)
         return member
 
     # ================================================================= internals

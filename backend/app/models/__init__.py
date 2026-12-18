@@ -9,9 +9,16 @@ from app.models.product import (
     ProductCategory,
     ProductStatus,
 )
+from app.models.security import (
+    AuditEventRecord,
+    PasswordRecoveryChallenge,
+    PasswordResetToken,
+    RateLimitBucket,
+)
 from app.models.user import AuthSession, User
 
 __all__ = [
+    "AuditEventRecord",
     "AuthSession",
     "Base",
     "Business",
@@ -20,9 +27,12 @@ __all__ = [
     "BusinessStatus",
     "CategoryStatus",
     "MemberStatus",
+    "PasswordRecoveryChallenge",
+    "PasswordResetToken",
     "Product",
     "ProductBarcode",
     "ProductCategory",
     "ProductStatus",
+    "RateLimitBucket",
     "User",
 ]

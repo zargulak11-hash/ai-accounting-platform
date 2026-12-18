@@ -192,8 +192,6 @@ class ProductService:
         ]
         self._repo.add(product)
         first_barcode = data.barcodes[0] if len(data.barcodes) == 1 else None
-        commit(self._session, _constraint_errors("barcodes", first_barcode))
-
         fields = data.model_dump(exclude_none=True)
         self._record(
             "product.created",
@@ -202,6 +200,7 @@ class ProductService:
             principal,
             {k: {"old": None, "new": v} for k, v in fields.items()},
         )
+        commit(self._session, _constraint_errors("barcodes", first_barcode))
         return self._result(access, product.id)
 
     def update_product(
@@ -231,8 +230,8 @@ class ProductService:
         if "sku" in diff:
             product.sku_normalized = None if product.sku is None else normalize_sku(product.sku)
         product.updated_by = principal.user_id
-        commit(self._session, _constraint_errors("sku"))
         self._record("product.updated", product.id, biz, principal, diff)
+        commit(self._session, _constraint_errors("sku"))
         return self._result(access, product.id)
 
     def deactivate_product(
@@ -268,10 +267,10 @@ class ProductService:
             id=uuid.uuid4(), business_id=biz, barcode=data.barcode, created_by=principal.user_id
         )
         product.barcodes.append(barcode)
-        commit(self._session, _constraint_errors("barcode", data.barcode))
         self._record_barcode(
             "product_barcode.added", barcode.id, product, principal, {"old": None, "new": data.barcode}
         )
+        commit(self._session, _constraint_errors("barcode", data.barcode))
         return self._result(access, product.id)
 
     def remove_barcode(
@@ -284,10 +283,10 @@ class ProductService:
             raise ProductBarcodeNotFoundError()
         removed_id, removed_code = barcode.id, barcode.barcode
         product.barcodes.remove(barcode)  # delete-orphan cascade removes the row
-        commit(self._session)
         self._record_barcode(
             "product_barcode.removed", removed_id, product, principal, {"old": removed_code, "new": None}
         )
+        commit(self._session)
         return self._result(access, product.id)
 
     # ================================================================= internals
@@ -320,10 +319,10 @@ class ProductService:
         product.status = status.value
         product.deactivated_at = datetime.now(UTC) if status is ProductStatus.DEACTIVATED else None
         product.updated_by = principal.user_id
-        commit(self._session)
         self._record(
             action, product.id, product.business_id, principal, {"status": {"old": old, "new": status.value}}
         )
+        commit(self._session)
         return self._result(access, product.id)
 
     def _ensure_category_assignable(self, business_id: uuid.UUID, category_id: uuid.UUID) -> None:

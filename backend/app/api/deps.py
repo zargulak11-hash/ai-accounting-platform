@@ -7,9 +7,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.audit import AuditRecorder, get_audit_recorder
+from app.core.client_ip import resolve_client_ip
 from app.core.database import get_db
 from app.core.errors import NotAuthenticatedError
 from app.core.security import Principal
+from app.core.sms import SmsSender, get_sms_sender
 from app.services.account_service import AccountService
 from app.services.auth_errors import PasswordChangeRequiredError
 from app.services.auth_service import AuthService, ClientInfo
@@ -17,9 +19,11 @@ from app.services.business_service import BusinessService
 from app.services.member_service import MemberService
 from app.services.product_category_service import ProductCategoryService
 from app.services.product_service import ProductService
+from app.services.recovery_service import RecoveryService
 
 DbSession = Annotated[Session, Depends(get_db)]
 Audit = Annotated[AuditRecorder, Depends(get_audit_recorder)]
+Sms = Annotated[SmsSender, Depends(get_sms_sender)]
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from /api/v1/auth/login")
 
@@ -56,10 +60,20 @@ ProductServiceDep = Annotated[ProductService, Depends(get_product_service)]
 ProductCategoryServiceDep = Annotated[ProductCategoryService, Depends(get_product_category_service)]
 
 
+def get_recovery_service(session: DbSession, audit: Audit, sms: Sms) -> RecoveryService:
+    return RecoveryService(session, audit, sms)
+
+
+RecoveryServiceDep = Annotated[RecoveryService, Depends(get_recovery_service)]
+
+
 def client_info(request: Request) -> ClientInfo:
+    """User agent and client IP (X-Forwarded-For only from FINLEDIQ_TRUSTED_PROXIES). The client type is
+    decided per endpoint by ``app.api.auth_transport``; WEB here."""
+    peer = request.client.host if request.client else None
     return ClientInfo(
         user_agent=request.headers.get("user-agent"),
-        ip_address=request.client.host if request.client else None,
+        ip_address=resolve_client_ip(peer, request.headers.get("x-forwarded-for")),
     )
 
 

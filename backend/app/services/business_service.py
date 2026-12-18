@@ -147,10 +147,9 @@ class BusinessService:
         self._repo.add_business(business)
         flush(self._session, _UNIQUE_ERRORS)  # the business row must exist before the membership FK insert
         self._repo.add_member(owner)
-        commit(self._session, _UNIQUE_ERRORS)
-
         created = {k: {"old": None, "new": v} for k, v in identity.items() if v is not None}
         self._record("business.created", business.id, principal, created)
+        commit(self._session, _UNIQUE_ERRORS)
         return BusinessAccess(business=business, member=owner, role=MemberRole.OWNER)
 
     def update_business(
@@ -174,8 +173,8 @@ class BusinessService:
                 business.registration_number_normalized,
                 exclude=business.id,
             )
-        commit(self._session, _UNIQUE_ERRORS)
         self._record("business.updated", business.id, principal, diff)
+        commit(self._session, _UNIQUE_ERRORS)
         return access
 
     def update_settings(
@@ -196,7 +195,6 @@ class BusinessService:
         check_version(settings.version, data.version)
         diff = apply_changes(settings, changes)
         if diff:
-            commit(self._session)
             record(
                 self._audit,
                 "business_settings.updated",
@@ -206,6 +204,7 @@ class BusinessService:
                 business_id=business_id,
                 changes=diff,
             )
+            commit(self._session)
         return settings
 
     def deactivate_business(self, principal: Principal, business_id: uuid.UUID, confirm_name: str) -> None:
@@ -223,9 +222,9 @@ class BusinessService:
         business.status = BusinessStatus.DEACTIVATED.value
         business.deactivated_at = datetime.now(UTC)
         business.deactivated_by = principal.user_id
-        commit(self._session)
         change = {"status": {"old": BusinessStatus.ACTIVE.value, "new": BusinessStatus.DEACTIVATED.value}}
         self._record("business.deactivated", business.id, principal, change)
+        commit(self._session)
 
     def restore_business(self, principal: Principal, business_id: uuid.UUID) -> BusinessAccess:
         access = self._access.authorize(principal, business_id, Permission.BUSINESS_RESTORE)
@@ -236,9 +235,9 @@ class BusinessService:
         business.status = BusinessStatus.ACTIVE.value
         business.deactivated_at = None
         business.deactivated_by = None
-        commit(self._session)
         change = {"status": {"old": BusinessStatus.DEACTIVATED.value, "new": BusinessStatus.ACTIVE.value}}
         self._record("business.restored", business.id, principal, change)
+        commit(self._session)
         return access
 
     # ================================================================= internals

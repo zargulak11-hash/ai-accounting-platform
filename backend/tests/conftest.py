@@ -10,7 +10,7 @@ API tests sign in through the real endpoints and send real Bearer tokens.
 """
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 from alembic.config import Config
@@ -22,20 +22,80 @@ from sqlalchemy.orm import Session
 
 from alembic import command
 from app.core.audit import AuditEvent, get_audit_recorder
-from app.core.config import get_settings, jwt_signing_key
+from app.core.config import get_settings, jwt_signing_key, refresh_master_key
 from app.core.database import get_db
 from app.core.driver import ensure_postgres_driver
+from app.core.sms import FakeSmsSender, fake_sms_outbox
 
 TEST_JWT_SECRET = "test-only-secret-key-that-is-long-enough-1234567890"
+TEST_REFRESH_SECRET = "test-only-refresh-token-secret-0987654321-abcdef"
+WEB_ORIGIN = "https://app.finlediq.test"
+
+# Module 01.1 settings that tests change; they are reset to these values for every test.
+_TEST_ENV_DEFAULTS = {
+    "FINLEDIQ_AUTH_COOKIE_MODE": "body",
+    "FINLEDIQ_MOBILE_CLIENTS_ENABLED": "false",
+    "FINLEDIQ_STAFF_ACCOUNTS_ENABLED": "true",
+    "FINLEDIQ_SMS_PROVIDER": "disabled",
+    "FINLEDIQ_WEB_ORIGINS": "[]",
+    "FINLEDIQ_TRUSTED_PROXIES": "[]",
+}
+
+
+def clear_config_caches() -> None:
+    from app.core import client_ip, refresh_tokens  # noqa: PLC0415 - after test configuration
+
+    for cached in (
+        get_settings,
+        jwt_signing_key,
+        refresh_master_key,
+        refresh_tokens.keyring,
+        client_ip._trusted_networks,
+    ):
+        cached.cache_clear()
 
 
 def pytest_configure(config: pytest.Config) -> None:
     """Force test configuration (env vars win over backend/.env) before any setting is read."""
     os.environ["FINLEDIQ_ENVIRONMENT"] = "test"
     os.environ["FINLEDIQ_JWT_SECRET"] = TEST_JWT_SECRET
+    os.environ["FINLEDIQ_REFRESH_TOKEN_SECRET"] = TEST_REFRESH_SECRET
+    os.environ.update(_TEST_ENV_DEFAULTS)
     ensure_postgres_driver()
-    get_settings.cache_clear()
-    jwt_signing_key.cache_clear()
+    clear_config_caches()
+
+
+SettingsEnv = Callable[..., None]
+
+
+@pytest.fixture
+def settings_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[SettingsEnv]:
+    """``settings_env(auth_cookie_mode="cookie", web_origins='["https://..."]')`` for one test."""
+
+    def apply(**values: str) -> None:
+        for name, value in values.items():
+            monkeypatch.setenv(f"FINLEDIQ_{name.upper()}", value)
+        clear_config_caches()
+
+    yield apply
+    monkeypatch.undo()
+    clear_config_caches()
+
+
+@pytest.fixture
+def cookie_mode(settings_env: SettingsEnv) -> SettingsEnv:
+    """Web refresh cookie enabled (``cookie`` mode) with WEB_ORIGIN as the only allowed web origin."""
+    settings_env(auth_cookie_mode="cookie", web_origins=f'["{WEB_ORIGIN}"]')
+    return settings_env
+
+
+@pytest.fixture
+def fake_sms(settings_env: SettingsEnv) -> Iterator[FakeSmsSender]:
+    settings_env(sms_provider="fake")
+    outbox = fake_sms_outbox()
+    outbox.clear()
+    yield outbox
+    outbox.clear()
 
 
 class _TestDatabaseSettings(BaseSettings):

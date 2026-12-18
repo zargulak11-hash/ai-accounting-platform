@@ -2,11 +2,24 @@
 
 from collections.abc import Iterable
 
+from app.core.client_ip import mask_ip
+from app.core.config import AuthCookieMode, get_settings
+from app.core.csrf import session_csrf_token
+from app.core.sms import get_sms_sender
 from app.core.units import UNITS, Unit
 from app.models.business import Business, BusinessMember, BusinessSettings
 from app.models.product import Product, ProductStatus
 from app.models.user import User
-from app.schemas.auth import AuthResponse, MeResponse, MyBusinessMembership, TokenPair, UserResponse
+from app.schemas.auth import (
+    AuthResponse,
+    FeatureFlags,
+    MeResponse,
+    MyBusinessMembership,
+    SessionListResponse,
+    SessionResponse,
+    TokenPair,
+    UserResponse,
+)
 from app.schemas.business import (
     BusinessListResponse,
     BusinessResponse,
@@ -26,7 +39,7 @@ from app.schemas.product import (
     UnitResponse,
 )
 from app.services.account_service import AccountView
-from app.services.auth_service import AuthResult, IssuedTokens
+from app.services.auth_service import AuthResult, IssuedTokens, SessionView
 from app.services.business_access import BusinessAccess
 from app.services.business_service import BusinessPage
 from app.services.product_category_service import CategoryView
@@ -40,12 +53,14 @@ def _columns(obj: object, fields: Iterable[str]) -> dict[str, object]:
 # ----------------------------------------------------------------------------- auth / account
 
 
-def token_pair(tokens: IssuedTokens) -> TokenPair:
+def token_pair(tokens: IssuedTokens, *, cookie: bool = False) -> TokenPair:
+    """``cookie=True``: the refresh token travels only in the HttpOnly cookie; the body has the CSRF token."""
     return TokenPair(
         access_token=tokens.access_token,
         access_token_expires_in=tokens.access_token_expires_in,
-        refresh_token=tokens.refresh_token,
+        refresh_token=None if cookie else tokens.refresh_token,
         refresh_token_expires_at=tokens.refresh_token_expires_at,
+        csrf_token=session_csrf_token(tokens.session_id) if cookie else None,
     )
 
 
@@ -53,13 +68,43 @@ def user_response(user: User) -> UserResponse:
     return UserResponse.model_validate(user)
 
 
-def auth_response(result: AuthResult) -> AuthResponse:
-    return AuthResponse(user=user_response(result.user), tokens=token_pair(result.tokens))
+def auth_response(result: AuthResult, *, cookie: bool = False) -> AuthResponse:
+    return AuthResponse(user=user_response(result.user), tokens=token_pair(result.tokens, cookie=cookie))
+
+
+def feature_flags() -> FeatureFlags:
+    settings = get_settings()
+    return FeatureFlags(
+        staff_accounts=settings.staff_accounts_enabled,
+        password_recovery_sms=get_sms_sender().available,
+        refresh_cookie=settings.auth_cookie_mode is not AuthCookieMode.BODY,
+    )
+
+
+def session_response(view: SessionView) -> SessionResponse:
+    s = view.session
+    return SessionResponse(
+        id=s.id,
+        client_type=s.client_type,
+        device_label=s.device_label,
+        user_agent=s.user_agent,
+        ip_address_masked=mask_ip(s.last_ip_address or s.ip_address),
+        created_at=s.created_at,
+        last_used_at=s.last_used_at,
+        expires_at=s.expires_at,
+        idle_expires_at=view.idle_expires_at,
+        current=view.current,
+    )
+
+
+def session_list_response(views: list[SessionView]) -> SessionListResponse:
+    return SessionListResponse(items=[session_response(v) for v in views])
 
 
 def me_response(view: AccountView) -> MeResponse:
     return MeResponse(
         **user_response(view.user).model_dump(),
+        features=feature_flags(),
         businesses=[
             MyBusinessMembership(
                 business_id=business.id,
