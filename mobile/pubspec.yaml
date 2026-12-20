@@ -1,0 +1,55 @@
+name: finlediq_mobile
+description: "FINLEDIQ Mobile — Module 01 (business account & access) and Module 02 (products & barcodes)."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+# Every dependency has one clear purpose:
+dependencies:
+  flutter:
+    sdk: flutter
+  # Material widgets (Flutter 3.47+ moved them out of package:flutter).
+  material_ui: ^1.14.0
+  # Cupertino localizations delegate (Tajik → Russian fallback for platform strings).
+  cupertino_ui: ^1.1.8
+  # Widgets localizations delegate.
+  flutter_localizations:
+    sdk: flutter
+  # HTTP client (the FINLEDIQ API client is built on it).
+  dio: ^5.11.1
+  # State management.
+  flutter_riverpod: ^3.5.0
+  # Navigation, deep links and route guards.
+  go_router: ^18.2.1
+  # Refresh token in iOS Keychain / Android Keystore-backed storage.
+  flutter_secure_storage: ^11.2.0
+  # Non-sensitive device preferences (theme, interface language).
+  shared_preferences: ^2.5.6
+  # IANA time zones: dates and greetings are shown in the business's time zone.
+  timezone: ^0.11.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Inter 4.1 (SIL Open Font License, assets/fonts/Inter-OFL-LICENSE.txt) — the Web app's approved font.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
