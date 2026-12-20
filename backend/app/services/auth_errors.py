@@ -1,12 +1,60 @@
-"""Authentication / account errors of Module 01 with stable codes for the frontend."""
+"""Authentication / account errors of Module 01 and 01.1 with stable codes for the frontend.
+
+Existing Module 01 codes are never renamed (E-04 compatibility); Module 01.1 only adds codes.
+"""
+
+from fastapi import status
 
 from app.core.errors import (
+    AppError,
     BusinessValidationError,
     ConflictError,
     NotAuthenticatedError,
+    NotFoundError,
     PermissionDeniedError,
     TooManyRequestsError,
 )
+
+# ----------------------------------------------------------------------------- Module 01.1
+
+
+class ConflictingCredentialsError(AppError):
+    code = "CONFLICTING_CREDENTIALS"
+    message = "Send the refresh token either in the cookie or in the request body, not both."
+
+
+class UnsupportedClientTypeError(AppError):
+    code = "UNSUPPORTED_CLIENT_TYPE"
+    message = "The X-Client-Type header must be 'web' or 'mobile'."
+
+
+class FeatureNotAvailableError(NotFoundError):
+    code = "FEATURE_NOT_AVAILABLE"
+    message = "This feature is not available."
+
+
+class SessionNotFoundError(NotFoundError):
+    code = "SESSION_NOT_FOUND"
+    message = "The session was not found."
+
+
+class RecoveryUnavailableError(AppError):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    code = "RECOVERY_UNAVAILABLE"
+    message = "Password recovery by SMS is not available yet. Please contact FINLEDIQ support."
+
+
+class InvalidRecoveryCodeError(AppError):
+    code = "INVALID_RECOVERY_CODE"
+    message = "The code is incorrect or has expired. Request a new code and try again."
+
+
+class InvalidResetTokenError(AppError):
+    code = "INVALID_RESET_TOKEN"
+    message = "This password reset link has expired. Start password recovery again."
+
+
+# ----------------------------------------------------------------------------- Module 01
 
 
 class InvalidCredentialsError(NotAuthenticatedError):

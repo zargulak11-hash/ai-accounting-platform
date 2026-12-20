@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from enum import StrEnum
 
 from sqlalchemy import (
     CHAR,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     false,
     func,
@@ -18,7 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, enum_check
 
 PHONE_E164_MAX = 16  # "+" and up to 15 digits
 FULL_NAME_MAX = 120
@@ -28,6 +30,8 @@ PASSWORD_HASH_MAX = 255
 TOKEN_HASH_LENGTH = 64  # SHA-256 hex
 USER_AGENT_MAX = 255
 IP_ADDRESS_MAX = 45  # IPv6 text form
+CLIENT_TYPE_MAX = 16
+DEVICE_LABEL_MAX = 60
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -56,8 +60,19 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
 
+class ClientType(StrEnum):
+    WEB = "web"
+    MOBILE = "mobile"
+
+
 class AuthSession(UUIDPrimaryKeyMixin, Base):
-    """One signed-in device. Holds the hash of the current refresh token (rotated on every refresh)."""
+    """One signed-in device (a refresh-token family).
+
+    Module 01.1: the current refresh token is ``v<k>.<id>.<refresh_generation>.<mac>`` derived from
+    ``family_seed`` (see ``app.core.refresh_tokens``). ``family_seed`` is NULL only for sessions created
+    before Module 01.1 that have not refreshed since; their first refresh converts them. The hash columns
+    always hold SHA-256 of the issued token strings (legacy-token lookup and downgrade compatibility).
+    """
 
     __tablename__ = "auth_sessions"
 
@@ -73,8 +88,21 @@ class AuthSession(UUIDPrimaryKeyMixin, Base):
     revoke_reason: Mapped[str | None] = mapped_column(String(32))
     user_agent: Mapped[str | None] = mapped_column(String(USER_AGENT_MAX))
     ip_address: Mapped[str | None] = mapped_column(String(IP_ADDRESS_MAX))
+    # Module 01.1
+    refresh_generation: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    family_seed: Mapped[bytes | None] = mapped_column(LargeBinary)
+    rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    client_type: Mapped[str] = mapped_column(
+        String(CLIENT_TYPE_MAX), nullable=False, server_default=ClientType.WEB.value
+    )
+    device_label: Mapped[str | None] = mapped_column(String(DEVICE_LABEL_MAX))
+    last_ip_address: Mapped[str | None] = mapped_column(String(IP_ADDRESS_MAX))
 
     __table_args__ = (
         Index("ix_auth_sessions_user_id", "user_id"),
         Index("ix_auth_sessions_previous_refresh_token_hash", "previous_refresh_token_hash"),
+        Index("ix_auth_sessions_user_id_active", "user_id", postgresql_where=text("revoked_at IS NULL")),
+        enum_check("client_type", ClientType, "client_type_valid"),
+        CheckConstraint("refresh_generation >= 0", name="refresh_generation_non_negative"),
+        CheckConstraint("family_seed IS NULL OR octet_length(family_seed) = 32", name="family_seed_length"),
     )

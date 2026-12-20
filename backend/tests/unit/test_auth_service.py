@@ -137,12 +137,16 @@ class TestTokens:
             service.refresh("totally-unknown-token", CLIENT)
 
     def test_reuse_of_rotated_token_ends_session(
-        self, service: AuthService, audit: InMemoryAuditRecorder
+        self, service: AuthService, audit: InMemoryAuditRecorder, db_session: Session
     ) -> None:
         tokens = service.register(
             RegisterRequest(phone=random_phone(), password=DEFAULT_PASSWORD, full_name="Owner One"), CLIENT
         ).tokens
         rotated = service.refresh(tokens.refresh_token, CLIENT)
+        auth_session = db_session.get(AuthSession, tokens.session_id)
+        assert auth_session is not None
+        assert auth_session.rotated_at is not None
+        auth_session.rotated_at -= timedelta(seconds=11)  # outside the 10 s grace window
         with pytest.raises(InvalidRefreshTokenError):
             service.refresh(tokens.refresh_token, CLIENT)  # attacker replays the old token
         assert "auth.refresh_token_reuse_detected" in audit.actions()

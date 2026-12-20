@@ -97,6 +97,58 @@ Interactive docs: http://127.0.0.1:8000/docs · OpenAPI JSON: http://127.0.0.1:8
 Database tests rebuild the schema in the `_test` database with the real migrations and roll back every
 test; they refuse to run against a database whose name does not end with `_test`.
 
+## 4a. Module 01.1 — account security operations
+
+API contract: [../docs/api/mini-module-01-1-account-security.md](../docs/api/mini-module-01-1-account-security.md).
+New settings are listed in `.env.example` (refresh-token secret, cookie mode, session lifetimes, staff accounts,
+SMS provider, trusted proxies).
+
+```bash
+python -m app.cli.support_reset --phone "+992..." --case-ref SUP-...   # support-assisted password reset
+python -m app.cli.maintenance purge-rate-limits                        # remove expired rate-limit buckets
+python -m app.cli.maintenance revoke-all-sessions --confirm            # after restoring a backup (signs all out)
+```
+
+Production rolls back by restoring a backup, never by downgrading `0004`; after any restore, revoke all
+sessions (restored rows bring back older refresh-token generations).
+
+### Database roles (PROPOSED — nothing here is run by any tool or test; each step needs approval)
+
+PostgreSQL roles belong to the whole server (cluster); privileges on tables belong to one database. The scripts
+keep the two apart:
+
+| Script | Scope | Run as | Purpose |
+|---|---|---|---|
+| `scripts/provision_db_roles.sql` | cluster (`-d postgres`) | superuser or CREATEROLE | staging/production roles `finlediq_owner` (NOLOGIN), `finlediq_migrator`, `finlediq_app`, `finlediq_maintenance` |
+| `scripts/provision_test_db_roles.sql` | cluster (`-d postgres`) | superuser or CREATEROLE | LOCAL only: NOLOGIN `finlediq_app` / `finlediq_maintenance`, SET-only membership for the test login |
+| `scripts/grant_db_privileges.sql` | one database (`-d <db>`) | the table owner | the grants of migration `0004`, for a database already at `0004` before the roles existed |
+
+None of the scripts changes the owner of a schema, table or database (PostgreSQL 16+ required). Staging and
+production: create the database `OWNER finlediq_owner`, then migrate as `finlediq_migrator` with
+`-x role=finlediq_owner` (Alembic runs `SET ROLE`, so every object is owned by `finlediq_owner`; the migrator
+inherits nothing and can create nothing without it, and Alembic refuses a deployed run without the option).
+Migration `0004` then grants the app and maintenance roles; it fails there if they are missing, and the API
+refuses to start as a superuser or CREATEROLE role, the table owner, with UPDATE/DELETE/TRUNCATE on
+`audit_events`, with EXECUTE on the purge function, with CREATE in schema `public`, or when ANY chain of role
+memberships (direct or indirect, whatever its INHERIT/SET/ADMIN options) leads from it to a role that is
+privileged over the audit log (owner of the table, its functions, the schema or the database; superuser;
+CREATEROLE; write or grant rights on `audit_events`; the purge right). Both the login (`session_user`) and the
+current role are checked, because PostgreSQL authorizes `SET ROLE`/`RESET ROLE` against the login. The test
+login may switch to `finlediq_app`/`finlediq_maintenance` for testing; it is never the application role, and the
+check refuses it accordingly.
+
+Verifying role enforcement locally (only `finlediq_test` gets privileges; `finlediq` is not touched):
+
+```powershell
+# 1. cluster-wide, once, by an administrator (creates two NOLOGIN roles; no database object changes)
+psql -v ON_ERROR_STOP=1 -v test_login=finlediq -U postgres -d postgres -f scripts/provision_test_db_roles.sql
+# 2. pytest rebuilds finlediq_test (downgrade base / upgrade head) and 0004 now applies the grants there
+.\.venv\Scripts\python.exe -m pytest tests/integration/test_audit_and_privileges.py -v -rs
+```
+
+`TestProvisionedRoles` must then report PASSED (5 tests), not SKIPPED; until it does, role enforcement is not
+verified. Undo steps are at the top of `scripts/provision_test_db_roles.sql`.
+
 ## 5. Layout
 
 ```

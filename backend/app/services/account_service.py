@@ -36,7 +36,6 @@ class AccountService:
         user = self._load(principal)
         diff = apply_changes(user, data.changes())
         if diff:
-            commit(self._session)
             record(
                 self._audit,
                 "user.profile_updated",
@@ -45,6 +44,7 @@ class AccountService:
                 actor_user_id=user.id,
                 changes=diff,
             )
+            commit(self._session)
         return self.get_account(principal)
 
     def _load(self, principal: Principal) -> User:

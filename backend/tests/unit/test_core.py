@@ -39,7 +39,22 @@ class TestConfig:
         url = "postgresql+psycopg://u:p@db/finlediq"
         with pytest.raises(ValidationError, match="JWT_SECRET"):
             Settings(environment=environment, database_url=url, jwt_secret="short", _env_file=None)
-        ok = Settings(environment=environment, database_url=url, jwt_secret=STRONG_SECRET, _env_file=None)
+        # Module 01.1: a separate refresh-token secret is also required when deployed.
+        with pytest.raises(ValidationError, match="REFRESH_TOKEN_SECRET"):
+            Settings(
+                environment=environment,
+                database_url=url,
+                jwt_secret=STRONG_SECRET,
+                refresh_token_secret=None,
+                _env_file=None,
+            )
+        ok = Settings(
+            environment=environment,
+            database_url=url,
+            jwt_secret=STRONG_SECRET,
+            refresh_token_secret="y" * 40,
+            _env_file=None,
+        )
         assert ok.is_deployed
 
     def test_local_environment_works_without_secrets(self) -> None:
