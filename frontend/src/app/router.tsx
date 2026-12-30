@@ -86,6 +86,12 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
           { path: "staff", ...pages.staff },
           { path: "staff-add", ...lazyPage(() => import("@/dev/ScreenPreviews"), "StaffAddPreview") },
           { path: "staff-reveal", ...lazyPage(() => import("@/dev/ScreenPreviews"), "StaffRevealPreview") },
+          // Module 02 with the sample catalog
+          { path: "products", ...pages.products },
+          { path: "products/new", ...pages.newProduct },
+          { path: "products/:productId", ...pages.product },
+          { path: "products/:productId/edit", ...pages.editProduct },
+          { path: "categories", ...pages.categories },
         ],
       },
       {
