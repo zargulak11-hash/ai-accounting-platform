@@ -5,10 +5,10 @@
  * Keep the key, ids and colours in sync with src/lib/theme/theme.ts. Default (nothing saved): Violet.
  */
 (function () {
-  // Theme switch hidden (src/lib/theme/theme.ts THEME_SWITCHER_ENABLED): always Violet, ignoring saved choices.
-  var switcherEnabled = false;
+  // Theme switch on (src/lib/theme/theme.ts THEME_SWITCHER_ENABLED): the saved appearance is applied.
+  var switcherEnabled = true;
   var meta = {
-    violet: { color: "#0a0822", scheme: "dark" },
+    violet: { color: "#f5f2ff", scheme: "light" },
     emerald: { color: "#07160f", scheme: "dark" },
     champagne: { color: "#efe4d2", scheme: "light" },
     "emerald-champagne": { color: "#f3ede1", scheme: "light" },

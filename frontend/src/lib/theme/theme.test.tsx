@@ -38,7 +38,7 @@ describe("theme selector", () => {
   it("defaults to Violet when nothing is saved", () => {
     renderSelector();
     expect(root().dataset.theme).toBe("violet");
-    expect(root().style.colorScheme).toBe("dark");
+    expect(root().style.colorScheme).toBe("light");
     expect(trigger()).toHaveAccessibleName("Appearance: Violet. Choose appearance");
   });
 
@@ -85,7 +85,7 @@ describe("theme selector", () => {
 
     await choose(user, "Violet");
     expect(root().dataset.theme).toBe("violet");
-    expect(root().style.colorScheme).toBe("dark");
+    expect(root().style.colorScheme).toBe("light");
     expect(window.localStorage.getItem(DEVICE_THEME_KEY)).toBe("violet");
   });
 
@@ -157,7 +157,7 @@ describe("per-user preference", () => {
   });
 });
 
-describe("pinned theme (theme switch hidden)", () => {
+describe("pinned theme (available while the switch is off)", () => {
   it("shows the pinned Violet theme even when another appearance was saved, and stores nothing", () => {
     window.localStorage.setItem(DEVICE_THEME_KEY, "emerald");
     render(
@@ -168,11 +168,11 @@ describe("pinned theme (theme switch hidden)", () => {
       </I18nProvider>,
     );
     expect(root().dataset.theme).toBe("violet");
-    expect(root().style.colorScheme).toBe("dark");
+    expect(root().style.colorScheme).toBe("light");
     window.localStorage.removeItem(DEVICE_THEME_KEY);
   });
 
-  it("hides the switch in the app while THEME_SWITCHER_ENABLED is false", () => {
-    expect(THEME_SWITCHER_ENABLED).toBe(false);
+  it("offers the theme switch in the app (all five appearances)", () => {
+    expect(THEME_SWITCHER_ENABLED).toBe(true);
   });
 });
