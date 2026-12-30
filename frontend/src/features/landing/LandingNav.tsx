@@ -1,6 +1,9 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useId, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
+import { Link } from "react-router";
+
+import { paths } from "@/routes/paths";
 
 import { LandingLanguageSelect } from "./LandingLanguageSelect";
 import { LandingBrandLogo } from "./LandingBrandLogo";
@@ -36,7 +39,7 @@ export function LandingNav() {
   }, [open]);
 
   /**
-   * In-page link that also closes the mobile menu ("Log in" → sign-in card, "Get started" → download). The open
+   * In-page link that also closes the mobile menu (section links, "Get started" → download). The open
    * menu sits inside the sticky header, so it is closed (and rendered closed) before the scroll target is measured:
    * otherwise the page moves up by the menu's height once it closes and the section heading ends up off screen.
    */
@@ -74,9 +77,9 @@ export function LandingNav() {
 
         <div className="ml-auto hidden items-center gap-3 min-[1200px]:ml-0 min-[1200px]:flex">
           <LandingLanguageSelect />
-          <a href={`#${SECTION_IDS.signIn}`} className="lp-btn lp-btn-ghost" onClick={go(SECTION_IDS.signIn)}>
+          <Link to={paths.login} className="lp-btn lp-btn-ghost">
             {lt("nav.login")}
-          </a>
+          </Link>
           <a href={`#${SECTION_IDS.download}`} className="lp-btn lp-btn-primary" onClick={go(SECTION_IDS.download)}>
             {lt("nav.getStarted")}
           </a>
@@ -99,9 +102,9 @@ export function LandingNav() {
         <div className="mt-4 flex flex-col gap-3 border-t border-(--fq-ink)/8 pt-4">
           <LandingLanguageSelect className="self-start" />
           <div className="grid grid-cols-2 gap-3">
-            <a href={`#${SECTION_IDS.signIn}`} className="lp-btn lp-btn-ghost" onClick={go(SECTION_IDS.signIn)}>
+            <Link to={paths.login} className="lp-btn lp-btn-ghost" onClick={() => setOpen(false)}>
               {lt("nav.login")}
-            </a>
+            </Link>
             <a href={`#${SECTION_IDS.download}`} className="lp-btn lp-btn-primary" onClick={go(SECTION_IDS.download)}>
               {lt("nav.getStarted")}
             </a>

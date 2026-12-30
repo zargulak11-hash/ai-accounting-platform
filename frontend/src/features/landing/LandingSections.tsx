@@ -23,6 +23,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { Link } from "react-router";
+
+import { paths } from "@/routes/paths";
 
 import { CURRENT_ANDROID_RELEASE, type AndroidRelease } from "./android-release";
 import { useLandingText } from "./landing-i18n";
@@ -491,13 +494,9 @@ export function ClosingCta() {
             {lt("nav.getStarted")}
             <ArrowRight className="size-4" aria-hidden />
           </a>
-          <a
-            href={`#${SECTION_IDS.signIn}`}
-            className="lp-btn lp-btn-outline-light lp-btn-lg"
-            onClick={toSection(SECTION_IDS.signIn)}
-          >
+          <Link to={paths.login} className="lp-btn lp-btn-outline-light lp-btn-lg">
             {lt("nav.login")}
-          </a>
+          </Link>
         </div>
       </div>
     </section>
@@ -564,9 +563,9 @@ export function LandingFooter() {
               </a>
             </li>
             <li>
-              <a href={`#${SECTION_IDS.signIn}`} className="lp-footer-link" onClick={toSection(SECTION_IDS.signIn)}>
+              <Link to={paths.login} className="lp-footer-link">
                 <FooterLinkContent>{lt("nav.login")}</FooterLinkContent>
-              </a>
+              </Link>
             </li>
           </ul>
         </nav>

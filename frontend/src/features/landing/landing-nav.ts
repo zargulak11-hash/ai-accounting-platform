@@ -11,7 +11,7 @@ export const SECTION_IDS = {
   howItWorks: "how-it-works",
   /** Android download section: where "Get started" leads (and every switched-off web-app address). */
   download: "download",
-  /** "Sign in in the app" card inside the download section: where "Log in" leads. */
+  /** "Sign in in the app" card inside the download section (Android); the website's "Log in" opens /login. */
   signIn: "sign-in",
 } as const;
 

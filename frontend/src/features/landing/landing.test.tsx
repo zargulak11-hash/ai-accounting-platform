@@ -113,21 +113,23 @@ describe("public landing page", () => {
       expect(router.state.location.pathname).toBe(paths.home);
     });
 
-    it("Log in leads to the 'sign in in the app' card, never to a website sign-in form", async () => {
+    it("Log in (navbar, mobile menu, closing block) opens the web app's sign-in page", async () => {
       const user = userEvent.setup();
       const { router } = renderWebsite(paths.home);
       await heroTitle();
       const logins = screen.getAllByRole("link", { name: landingEn["nav.login"] });
       expect(logins.length).toBeGreaterThanOrEqual(3);
-      for (const link of logins) expect(link).toHaveAttribute("href", "#sign-in");
+      for (const link of logins) expect(link).toHaveAttribute("href", paths.login);
+      // The Android "sign in in the app" card stays in the download section.
+      expect(screen.getByRole("region", { name: landingEn["signin.title"] })).toHaveTextContent(
+        landingEn["signin.text"],
+      );
       const nav = screen.getByRole("navigation", { name: landingEn["nav.label"] });
       await user.click(within(nav).getByRole("link", { name: landingEn["nav.login"] }));
-      const card = screen.getByRole("region", { name: landingEn["signin.title"] });
-      expect(card).toHaveFocus();
-      expect(card).toHaveTextContent(landingEn["signin.text"]);
-      expect(router.state.location.pathname).toBe(paths.home);
-      expect(document.querySelector("input[type=password], form")).toBeNull();
-      expect(document.querySelector('a[href="/login"], a[href="/register"]')).toBeNull();
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(paths.login);
+      });
+      expect(await screen.findByLabelText(/password/i, { selector: "input" })).toBeInTheDocument();
     });
 
     it("matches the app: only the product catalogue is available, the other modules are planned", async () => {
