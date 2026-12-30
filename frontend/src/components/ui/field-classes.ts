@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 
 /** Reference: search field "Ҷустуҷӯ" — filled #203e32, no visible border, radius 12, 45 px high. */
 export const fieldControlClasses = clsx(
-  "block w-full rounded-xl border border-transparent bg-field px-4 text-sm text-fg placeholder:text-fg-subtle",
+  "block w-full rounded-xl border border-field-line bg-field px-4 text-sm text-fg placeholder:text-fg-subtle",
   "transition-[background-color,border-color,box-shadow] duration-150 ease-out-soft",
   "hover:bg-field-hover",
   "focus:border-brand-400/60 focus:outline-none focus:ring-3 focus:ring-brand-400/15",

@@ -6,7 +6,7 @@ import { initialOf } from "./initial";
 const tones = {
   brand: "bg-brand-800 text-brand-500",
   gold: "bg-gold-900 text-gold-400",
-  neutral: "bg-white/[0.06] text-fg-nav",
+  neutral: "bg-tint/[0.06] text-fg-nav",
 } as const;
 
 export type AvatarTone = keyof typeof tones;

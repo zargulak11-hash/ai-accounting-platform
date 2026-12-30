@@ -34,7 +34,7 @@ export function SignOutButton({
         onClick={handleClick}
         disabled={pending}
         className={clsx(
-          "flex h-[43px] w-full items-center gap-2.5 rounded-lg border border-transparent px-[15px] text-left text-[15px] font-medium text-fg-nav transition-colors hover:bg-white/[0.03] hover:text-fg disabled:opacity-60",
+          "flex h-[43px] w-full items-center gap-2.5 rounded-lg border border-transparent px-[15px] text-left text-[15px] font-medium text-fg-nav transition-colors hover:bg-tint/[0.03] hover:text-fg disabled:opacity-60",
           className,
         )}
       >

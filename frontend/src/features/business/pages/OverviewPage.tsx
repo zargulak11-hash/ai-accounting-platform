@@ -140,7 +140,7 @@ function HeroCard({ business, canEdit }: { business: BusinessResponse; canEdit: 
             )}
             <Link
               to={paths.businessProfile(business.id)}
-              className={buttonClasses({ variant: "link", size: "inline", className: "pr-3" })}
+              className={buttonClasses({ variant: "documentLink", size: "inline", className: "pr-3" })}
             >
               {t("overview.document.view")}
             </Link>

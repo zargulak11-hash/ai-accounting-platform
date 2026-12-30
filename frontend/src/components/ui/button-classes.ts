@@ -3,18 +3,20 @@ import { clsx } from "clsx";
 /** Reference: primary "+ Сабти нав" = mint fill, dark bold text, 45×123 px, radius 12. */
 const variants = {
   primary:
-    "bg-brand-400 text-fg-inverse font-bold hover:bg-brand-300 hover:shadow-glow-sm active:bg-brand-500 disabled:bg-brand-800 disabled:text-fg-subtle disabled:shadow-none",
+    "bg-brand-400 text-fg-inverse font-bold hover:bg-brand-300 hover:shadow-glow-sm active:bg-brand-press disabled:bg-brand-800 disabled:text-fg-subtle disabled:shadow-none",
   secondary:
     "bg-field text-fg font-semibold hover:bg-field-hover active:bg-surface-hover disabled:text-fg-subtle",
-  ghost: "text-fg-nav font-semibold hover:bg-white/[0.04] hover:text-fg active:bg-white/[0.06] disabled:text-fg-subtle",
+  ghost: "text-fg-nav font-semibold hover:bg-tint/[0.04] hover:text-fg active:bg-tint/[0.06] disabled:text-fg-subtle",
   /** Reference: gold square button in the inset bar. */
-  gold: "bg-gold-400 text-fg-inverse font-bold hover:bg-gold-300 active:bg-gold-500 disabled:opacity-50",
+  gold: "bg-gold-fill text-fg-on-gold font-bold hover:bg-gold-fill-hover active:bg-gold-fill-press disabled:opacity-50",
   /** Reference: cream button on the dark document card. */
-  cream: "bg-cream text-fg-inverse font-semibold hover:bg-white active:bg-cream disabled:opacity-50",
+  cream: "bg-cream text-fg-inverse font-semibold hover:bg-cream-hover active:bg-cream disabled:opacity-50",
   /** Reference: mint text-only action ("Тасдиқ", "Ҳама"). */
-  link: "text-brand-500 font-semibold hover:text-brand-300 disabled:text-fg-subtle",
+  link: "text-link font-semibold hover:text-link-hover disabled:text-fg-subtle",
+  /** Text-only action on the document card (its own colours in each theme). */
+  documentLink: "text-document-link font-semibold hover:text-document-link-hover disabled:opacity-50",
   danger:
-    "bg-danger-strong text-fg-inverse font-bold hover:bg-danger active:bg-danger-strong disabled:opacity-50",
+    "bg-danger-strong text-fg-inverse font-bold hover:bg-danger-hover active:bg-danger-strong disabled:opacity-50",
 } as const;
 
 const sizes = {

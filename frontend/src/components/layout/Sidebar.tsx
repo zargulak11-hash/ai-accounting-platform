@@ -22,8 +22,8 @@ const itemClasses = ({ isActive }: { isActive: boolean }) =>
   clsx(
     "flex h-[43px] items-center rounded-lg border px-[15px] text-[15px] transition-colors",
     isActive
-      ? "border-nav-active-line bg-nav-active font-bold text-fg"
-      : "border-transparent font-medium text-fg-nav hover:bg-white/[0.03] hover:text-fg",
+      ? "border-nav-active-line bg-nav-active font-bold text-nav-active-fg"
+      : "border-transparent font-medium text-fg-nav hover:bg-tint/[0.03] hover:text-fg",
   );
 
 export function Sidebar({
@@ -63,7 +63,7 @@ export function Sidebar({
           ))}
         </ul>
         {footerItems.length > 0 || footer ? (
-          <div className="space-y-[7px] border-t border-white/[0.05] pt-4">
+          <div className="space-y-[7px] border-t border-tint/[0.05] pt-4">
             {footerItems.length > 0 ? (
               <ul className="space-y-[7px]">
                 {footerItems.map((item) => (

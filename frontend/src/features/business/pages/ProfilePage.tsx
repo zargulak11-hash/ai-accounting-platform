@@ -109,7 +109,7 @@ function ProfileView({ business, showOwnerNote }: { business: BusinessResponse; 
                     href={business.website}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="text-brand-500 hover:text-brand-300"
+                    className="text-link hover:text-link-hover"
                   >
                     {business.website}
                   </a>

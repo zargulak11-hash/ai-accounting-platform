@@ -55,7 +55,7 @@ export function AppShell({
         {t("app.skipToContent")}
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-sidebar bg-sidebar lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-sidebar bg-sidebar bg-sidebar-art lg:block">
         <Sidebar
           items={mainItems}
           footerItems={footerItems}
@@ -69,12 +69,12 @@ export function AppShell({
           <button
             type="button"
             aria-label={t("nav.closeMenu")}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in"
+            className="absolute inset-0 bg-scrim/60 backdrop-blur-sm animate-fade-in"
             onClick={() => {
               setDrawerOpen(false);
             }}
           />
-          <aside className="absolute inset-y-0 left-0 w-sidebar max-w-[85vw] bg-sidebar shadow-overlay animate-fade-in">
+          <aside className="absolute inset-y-0 left-0 w-sidebar max-w-[85vw] bg-sidebar bg-sidebar-art shadow-overlay animate-fade-in">
             <Sidebar
               items={mainItems}
               footerItems={footerItems}
@@ -100,7 +100,7 @@ export function AppShell({
             }}
             aria-label={drawerOpen ? t("nav.closeMenu") : t("nav.openMenu")}
             aria-expanded={drawerOpen}
-            className="rounded-lg p-2 text-fg-nav hover:bg-white/[0.04] hover:text-fg"
+            className="rounded-lg p-2 text-fg-nav hover:bg-tint/[0.04] hover:text-fg"
           >
             {drawerOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
           </button>

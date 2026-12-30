@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 /** Reference pill "Аз моҳи гузашта 3,1% зиёд": #254b3d fill, #57dead bold text, fully rounded, 27 px high. */
 const tones = {
   brand: "bg-brand-900 text-brand-500",
-  neutral: "bg-white/[0.06] text-fg-nav",
+  neutral: "bg-tint/[0.06] text-fg-nav",
   gold: "bg-gold-900 text-gold-400",
   danger: "bg-danger/12 text-danger",
   info: "bg-info/12 text-info",

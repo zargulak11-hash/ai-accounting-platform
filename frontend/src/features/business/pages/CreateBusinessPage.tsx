@@ -121,7 +121,7 @@ export function CreateBusinessPage() {
             onClick={() => {
               setDetailsOpen((open) => !open);
             }}
-            className="mt-5 flex items-center gap-2 text-[13px] font-bold text-brand-500 transition-colors hover:text-brand-300"
+            className="mt-5 flex items-center gap-2 text-[13px] font-bold text-link transition-colors hover:text-link-hover"
           >
             <ChevronDown className={`size-4 transition-transform ${detailsOpen ? "rotate-180" : ""}`} aria-hidden />
             {t("createBusiness.moreDetails")}

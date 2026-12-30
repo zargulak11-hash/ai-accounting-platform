@@ -5,11 +5,12 @@ import { useI18n } from "@/lib/i18n/context";
 
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 /**
  * Sign-in / sign-up / set-password layout in the reference language:
  * a #07160f brand panel (same surface and logo position as the sidebar) and the form column on the
- * emerald canvas, with the 210 px field-style language selector at the top right.
+ * canvas, with the 210 px field-style language selector and the theme switch at the top right.
  */
 export function AuthLayout() {
   const { t } = useI18n();
@@ -21,7 +22,7 @@ export function AuthLayout() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(380px,0.85fr)_minmax(0,1fr)]">
-      <aside className="hidden bg-sidebar lg:flex lg:flex-col lg:justify-between lg:px-10 lg:pt-[25px] lg:pb-10">
+      <aside className="hidden bg-sidebar bg-sidebar-art lg:flex lg:flex-col lg:justify-between lg:px-10 lg:pt-[25px] lg:pb-10">
         <Logo />
         <div className="max-w-md space-y-8">
           <h2 className="text-[30px] leading-[38px] font-extrabold tracking-[-0.02em] text-fg">
@@ -42,11 +43,15 @@ export function AuthLayout() {
       </aside>
 
       <div className="flex flex-col px-4 pt-6 pb-8 sm:px-8 lg:pt-[33px]">
-        <header className="flex items-center justify-between gap-4">
+        {/* Wraps instead of overflowing on very narrow phones. */}
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <span className="lg:invisible">
             <Logo />
           </span>
-          <LanguageSwitcher className="w-[160px] sm:w-[210px]" />
+          <div className="flex items-center gap-2 sm:gap-4">
+            <LanguageSwitcher className="w-[124px] sm:w-[210px]" />
+            <ThemeToggle />
+          </div>
         </header>
         <main id="main" className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-[440px] animate-rise-in">

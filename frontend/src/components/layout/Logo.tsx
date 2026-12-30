@@ -1,31 +1,33 @@
 import { clsx } from "clsx";
 
-/** Reference logo tile: 35 px mint square (#5fe3b0), radius 9, dark bold "F". */
+import symbolUrl from "@/assets/brand/finlediq-symbol.webp";
+
+/**
+ * The FINLEDIQ symbol from the approved logo artwork (src/assets/brand/finlediq-symbol.webp: the violet → blue
+ * "F" with the rising chart and arrow, cut out of finlediq-logo.webp with its colours unchanged).
+ * Height 35 px by default (the old tile size), artwork proportions 357 × 272.
+ */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
+    <img
+      src={symbolUrl}
+      alt=""
       aria-hidden
-      className={clsx(
-        "flex size-[35px] shrink-0 items-center justify-center rounded-[9px] bg-brand-400 text-[17px] font-bold text-fg-inverse",
-        className,
-      )}
-    >
-      F
-    </span>
+      draggable={false}
+      className={clsx("block h-[35px] w-auto shrink-0 select-none [aspect-ratio:357/272]", className)}
+    />
   );
 }
 
-/** Reference wordmark: "FINLED" white + "IQ" gold, 20 px extra-bold, 12 px after the tile. */
+/**
+ * FINLEDIQ logo: the artwork's symbol and its own FINLEDIQ lettering (the `brand-wordmark` utility in
+ * styles/index.css) — "FINLED" in the text colour of the active theme, "IQ" in the artwork's violet → blue.
+ */
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
-    <span className={clsx("inline-flex items-center gap-3", className)} aria-label="FINLEDIQ" role="img">
+    <span className={clsx("inline-flex items-center gap-2.5", className)} aria-label="FINLEDIQ" role="img">
       <LogoMark />
-      {compact ? null : (
-        <span aria-hidden className="text-[20px] leading-none font-extrabold tracking-[0.02em]">
-          <span className="text-fg">FINLED</span>
-          <span className="ml-[13px] text-gold-400">IQ</span>
-        </span>
-      )}
+      {compact ? null : <span aria-hidden className="brand-wordmark block h-[16px] shrink-0" />}
     </span>
   );
 }

@@ -11,6 +11,7 @@ import { useMe } from "@/features/account/api";
 import type { MeResponse } from "@/lib/api/types";
 import { lastSessionEndReason, useIsAuthenticated } from "@/lib/auth/session";
 import { useI18n } from "@/lib/i18n/context";
+import { ThemeUserBinding } from "@/lib/theme/ThemeUserBinding";
 
 import { paths } from "./paths";
 import { safeReturnPath } from "./return-path";
@@ -60,7 +61,13 @@ function MeGate({ children }: { children: (me: MeResponse) => ReactNode }) {
       />
     );
   }
-  return children(me.data);
+  return (
+    <>
+      {/* Each signed-in user gets their own saved appearance (never another account's). */}
+      <ThemeUserBinding userId={me.data.id} />
+      {children(me.data)}
+    </>
+  );
 }
 
 /** Normal app pages: a pending forced password change (BR-05) must be completed first. */

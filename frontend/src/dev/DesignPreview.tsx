@@ -38,7 +38,7 @@ export function DesignPreview() {
 
   return (
     <div className="min-h-dvh" data-dev-only="design-preview">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-sidebar bg-sidebar lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-sidebar bg-sidebar bg-sidebar-art lg:block">
         <Sidebar
           label="Design preview navigation"
           items={[
@@ -65,7 +65,7 @@ export function DesignPreview() {
                 <Input aria-label="Ҷустуҷӯ" placeholder="Ҷустуҷӯ" className="w-full sm:w-[210px]" readOnly />
                 <span className="relative flex size-6 items-center justify-center text-fg-nav">
                   <Bell className="size-[19px]" strokeWidth={1.75} aria-hidden />
-                  <span className="absolute -top-1.5 -right-1.5 flex size-[15px] items-center justify-center rounded-full bg-gold-400 text-[9px] font-extrabold text-fg-inverse">
+                  <span className="absolute -top-1.5 -right-1.5 flex size-[15px] items-center justify-center rounded-full bg-gold-fill text-[9px] font-extrabold text-fg-on-gold">
                     3
                   </span>
                 </span>
@@ -112,7 +112,7 @@ export function DesignPreview() {
               actions={
                 <>
                   <span className={buttonClasses({ variant: "cream", size: "sm", className: "w-[110px]" })}>Рад</span>
-                  <span className={buttonClasses({ variant: "link", size: "inline", className: "pr-6" })}>Тасдиқ</span>
+                  <span className={buttonClasses({ variant: "documentLink", size: "inline", className: "pr-6" })}>Тасдиқ</span>
                 </>
               }
             />

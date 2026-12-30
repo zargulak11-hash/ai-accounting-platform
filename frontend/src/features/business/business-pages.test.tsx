@@ -347,6 +347,27 @@ describe("Business settings", () => {
     });
   });
 
+  it("BASE_CURRENCY_LOCKED (Module 02: the business has products) is shown on the currency field", async () => {
+    const user = userEvent.setup();
+    ownerSession();
+    server.use(
+      mock.patch(`${API}/businesses/${BUSINESS_ID}/settings`, () =>
+        apiError(409, "BASE_CURRENCY_LOCKED", "Locked.", [
+          { field: "base_currency", message: "The base currency cannot be changed once the business has products." },
+        ]),
+      ),
+    );
+    renderApp(paths.businessSettings(BUSINESS_ID));
+
+    await user.selectOptions(await screen.findByLabelText("Base currency"), "USD");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(
+      await screen.findByText("The base currency cannot be changed once the business has products."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Base currency")).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("settings VERSION_CONFLICT shows the reload message", async () => {
     const user = userEvent.setup();
     ownerSession();

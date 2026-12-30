@@ -1,22 +1,37 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, RouterProvider, type RouteObject } from "react-router";
 
-import { routes } from "@/app/router";
+import { routes, webAppRoutes } from "@/app/router";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { I18nProvider } from "@/lib/i18n/I18nProvider";
+import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 
-/** Renders the real route tree at `path`, with the real providers, in English. */
+/**
+ * Renders the web-app route tree (`webAppRoutes`: switched off in the website, kept with its tests) at `path`,
+ * with the real providers, in English. Use `renderWebsite` for the website as it is served.
+ */
 export function renderApp(path: string) {
+  return renderTree(webAppRoutes, path);
+}
+
+/** Renders the served website (`routes`: landing page, web-app addresses redirected to `/#download`) at `path`. */
+export function renderWebsite(path: string) {
+  return renderTree(routes, path);
+}
+
+function renderTree(tree: RouteObject[], path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const router = createMemoryRouter(tree, { initialEntries: [path] });
   render(
     <I18nProvider initialLanguage="en">
-      <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <RouterProvider router={router} />
+          </ToastProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
     </I18nProvider>,
   );
   return { router, queryClient };

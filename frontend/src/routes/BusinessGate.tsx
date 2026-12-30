@@ -50,10 +50,14 @@ function LoadedBusiness({ businessId }: { businessId: string }) {
   }
 
   // Reference sidebar order: Асосӣ (overview) … Танзимот (settings) last.
-  const nav: NavItem[] = [
-    { to: paths.business(businessId), label: "nav.overview", end: true },
-    { to: paths.businessProfile(businessId), label: "nav.profile" },
-  ];
+  const nav: NavItem[] = [{ to: paths.business(businessId), label: "nav.overview", end: true }];
+  if (access.can("product:read")) {
+    nav.push(
+      { to: paths.products(businessId), label: "nav.products" },
+      { to: paths.categories(businessId), label: "nav.categories" },
+    );
+  }
+  nav.push({ to: paths.businessProfile(businessId), label: "nav.profile" });
   if (access.can("member:read")) nav.push({ to: paths.businessStaff(businessId), label: "nav.staff" });
   nav.push({ to: paths.businessSettings(businessId), label: "nav.settings" });
 

@@ -43,7 +43,7 @@ export function StatCard({
         <p
           className={clsx(
             "mt-2 truncate text-[12px] leading-4 font-bold",
-            { brand: "text-success", gold: "text-gold-400", danger: "text-danger", muted: "text-fg-subtle" }[noteTone],
+            { brand: "text-brand-text", gold: "text-gold-400", danger: "text-danger", muted: "text-fg-subtle" }[noteTone],
           )}
         >
           {note}

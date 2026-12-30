@@ -1,0 +1,332 @@
+/*
+ * FINLEDIQ brand intro (BrandIntro.tsx) — fixed midnight-navy / violet / blue / cyan identity of the supplied logo
+ * artwork, independent of the app themes.
+ *
+ * Phase 1 (immediately)      navy base; ambient violet/blue light, luminous arcs and a central glow fade in (0–1.2 s)
+ * Phase 2 (once logo loaded) F symbol scales/fades in at the centre (0–0.85 s), holds, then rises (1.0–1.7 s)
+ * Phase 3                    FINLEDIQ wordmark fades up beneath it (1.45–2.15 s); hover: soft glow + brightness
+ * Phase 4                    hold, then the whole intro fades and gently zooms away (2.9–3.5 s), revealing the
+ *                            landing page that is already rendered underneath.
+ * Transform / opacity only for movement. Not shown at all with reduced motion.
+ *
+ * Logo crops (source image 874 × 436 px): symbol x 250–680 / y 30–330; wordmark x 160–770 / y 326–430. Both crops
+ * keep the artwork's own proportions (wordmark box = 1.4186 × symbol box width) and blend their navy backdrop into
+ * the scene with `mix-blend-mode: lighten` plus feathered edges.
+ */
+@layer components {
+  .fi-intro {
+    --fi-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --fi-sym-w: min(56vw, 390px);
+    --fi-name-w: calc(var(--fi-sym-w) * 1.4186);
+    --fi-name-h: calc(var(--fi-name-w) * 104 / 610);
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #07061c;
+    color-scheme: dark;
+  }
+
+  .fi-intro.is-playing {
+    animation: fi-out 0.6s ease-in-out 2.9s forwards;
+  }
+
+  .fi-intro.is-skipping {
+    animation: fi-out 0.35s ease-out forwards;
+  }
+
+  /* ---- phase 1: the scene */
+  .fi-scene {
+    position: absolute;
+    inset: 0;
+  }
+
+  .fi-intro.is-playing .fi-scene {
+    animation: fi-scene-zoom 0.6s ease-in 2.9s forwards;
+  }
+
+  .fi-ambient {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(48% 42% at 50% 46%, #2a0f7a 0%, #170848 48%, transparent 100%),
+      radial-gradient(65% 60% at 0% 0%, rgba(124, 58, 237, 0.5) 0%, transparent 62%),
+      radial-gradient(70% 65% at 100% 100%, rgba(37, 99, 235, 0.5) 0%, transparent 62%),
+      radial-gradient(40% 35% at 100% 0%, rgba(34, 211, 238, 0.12) 0%, transparent 70%),
+      linear-gradient(160deg, #0d0730 0%, #07061c 55%, #060a2a 100%);
+    opacity: 0;
+    animation: fi-fade 0.9s ease-out forwards;
+  }
+
+  .fi-arc {
+    position: absolute;
+    border: 0 solid transparent;
+    border-radius: 50%;
+    opacity: 0;
+    animation: fi-arc-in 1.4s var(--fi-ease) forwards;
+  }
+
+  .fi-arc--violet {
+    top: -118vmax;
+    left: -78vmax;
+    width: 150vmax;
+    height: 150vmax;
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(196, 150, 255, 0.75);
+    filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.85));
+    rotate: -14deg;
+    animation-delay: 0.15s;
+  }
+
+  .fi-arc--blue {
+    right: -82vmax;
+    bottom: -122vmax;
+    width: 155vmax;
+    height: 155vmax;
+    border-top-width: 2px;
+    border-top-color: rgba(96, 165, 250, 0.7);
+    filter: drop-shadow(0 0 12px rgba(59, 130, 246, 0.9));
+    rotate: -10deg;
+    animation-delay: 0.3s;
+  }
+
+  .fi-arc--faint {
+    top: -60vmax;
+    right: -95vmax;
+    width: 130vmax;
+    height: 130vmax;
+    border-left-width: 1px;
+    border-left-color: rgba(34, 211, 238, 0.35);
+    filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.5));
+    rotate: 20deg;
+    animation-delay: 0.45s;
+  }
+
+  .fi-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(var(--fi-sym-w) * 1.9);
+    aspect-ratio: 1.25;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      rgba(139, 92, 246, 0.55) 0%,
+      rgba(83, 109, 255, 0.3) 45%,
+      rgba(34, 211, 238, 0.08) 72%,
+      transparent 100%
+    );
+    filter: blur(24px);
+    opacity: 0;
+    translate: -50% -56%;
+    animation: fi-glow-in 1.2s var(--fi-ease) 0.2s forwards;
+  }
+
+  /* ---- phases 2 and 3: the logo. Nothing here may create a stacking context on .fi-content, or the crops
+     could not blend into the scene. */
+  .fi-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .fi-symbol,
+  .fi-name {
+    position: relative;
+    display: block;
+    opacity: 0;
+    mix-blend-mode: lighten;
+  }
+
+  .fi-symbol,
+  .fi-name-window {
+    overflow: hidden;
+  }
+
+  .fi-symbol {
+    width: var(--fi-sym-w);
+    aspect-ratio: 430 / 300;
+    /* Centred on screen while the wordmark is still hidden; rises into place before the name appears. */
+    translate: 0 calc(var(--fi-name-h) / 2);
+    mask-image:
+      linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .fi-name {
+    width: var(--fi-name-w);
+    aspect-ratio: 610 / 104;
+    translate: 0 14px;
+  }
+
+  .fi-name-window {
+    position: absolute;
+    inset: 0;
+    /* Blend with the glow underneath too (they share .fi-name's group), not just with the scene. */
+    mix-blend-mode: lighten;
+    filter: url("#fi-name-key");
+    mask-image:
+      linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 8%, #000 95%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .fi-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .fi-crop {
+    position: absolute;
+    max-width: none;
+    user-select: none;
+  }
+
+  .fi-crop--symbol {
+    top: -10%;
+    left: -58.14%;
+    width: 203.26%;
+    height: 145.33%;
+  }
+
+  .fi-crop--name {
+    top: -313.46%;
+    left: -26.23%;
+    width: 143.28%;
+    height: 419.23%;
+    transition:
+      filter 0.32s ease,
+      scale 0.32s var(--fi-ease);
+  }
+
+  .fi-intro.is-playing .fi-symbol,
+  .fi-intro.is-skipping .fi-symbol {
+    animation: fi-symbol 1.7s forwards;
+  }
+
+  .fi-intro.is-playing .fi-name,
+  .fi-intro.is-skipping .fi-name {
+    animation: fi-name 0.7s var(--fi-ease) 1.45s forwards;
+  }
+
+  /* Luminous purple → blue light under the wordmark (outside the cropped window, so it has no edges); brightens
+     on hover. */
+  .fi-name-glow {
+    position: absolute;
+    inset: -70% -8%;
+    background:
+      radial-gradient(closest-side, rgba(139, 92, 246, 0.42) 0%, rgba(83, 109, 255, 0.24) 55%, transparent 100%);
+    opacity: 0.55;
+    transition: opacity 0.32s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fi-name:hover .fi-crop--name {
+      filter: brightness(1.18) drop-shadow(0 0 12px rgba(129, 140, 248, 0.75));
+      scale: 1.02;
+    }
+
+    .fi-name:hover .fi-name-glow {
+      opacity: 1;
+    }
+  }
+
+  /* ---- skip (always reachable: first in tab order, Escape also works) */
+  .fi-skip {
+    position: absolute;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    border: 1px solid rgba(196, 181, 253, 0.35);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    padding: 9px 18px;
+    color: rgba(237, 233, 254, 0.88);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .fi-skip:hover {
+    border-color: rgba(196, 181, 253, 0.7);
+    background: rgba(139, 92, 246, 0.28);
+    color: #fff;
+  }
+
+  .fi-skip:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 3px;
+  }
+
+  /* ---- while the intro plays, the landing page's own entrance animations wait at their first frame */
+  html[data-lp-intro] .lp-root,
+  html[data-lp-intro] .lp-root * {
+    animation-play-state: paused !important;
+  }
+
+  /*
+   * First paint of "/" before the app has rendered (theme-init.js): the intro navy when the intro is about to play,
+   * lavender otherwise — never the saved app theme. Removed by the landing page when the visitor leaves "/".
+   */
+  html[data-public-home],
+  html[data-public-home] body {
+    background: #f5f2ff;
+    color-scheme: light !important;
+  }
+
+  html[data-public-home="intro"],
+  html[data-public-home="intro"] body {
+    background: #07061c;
+    color-scheme: dark !important;
+  }
+}
+
+@keyframes fi-fade {
+  to { opacity: 1; }
+}
+
+@keyframes fi-arc-in {
+  from { opacity: 0; scale: 0.96; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes fi-glow-in {
+  from { opacity: 0; scale: 0.6; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes fi-symbol {
+  0% { opacity: 0; scale: 0.72; translate: 0 calc(var(--fi-name-h) / 2); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  50% { opacity: 1; scale: 1; translate: 0 calc(var(--fi-name-h) / 2); }
+  59% { opacity: 1; scale: 1; translate: 0 calc(var(--fi-name-h) / 2); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { opacity: 1; scale: 1; translate: 0 0; }
+}
+
+@keyframes fi-name {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes fi-scene-zoom {
+  to { scale: 1.06; }
+}
+
+@keyframes fi-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fi-intro {
+    display: none !important;
+  }
+}

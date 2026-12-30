@@ -5,6 +5,11 @@
 import { HttpResponse } from "msw";
 
 import type {
+  CategoryResponse,
+  ProductListResponse,
+  ProductResponse,
+  UnitListResponse,
+  UnitResponse,
   ApiErrorEnvelope,
   BusinessResponse,
   BusinessSettingsResponse,
@@ -24,7 +29,14 @@ export const OWNER_PERMISSIONS: Permission[] = [
   "business_settings:update",
   "member:manage",
   "member:read",
+  // Module 02 (origin/zarina b96a5a6, backend/app/core/permissions.py): owners have every permission.
+  "product:manage",
+  "product:read",
+  "product_cost:read",
 ];
+
+/** Module 02: a seller reads the business and the catalog, never purchase prices. */
+export const SELLER_PERMISSIONS: Permission[] = ["business:read", "product:read"];
 
 export const BUSINESS_ID = "9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 
@@ -132,4 +144,73 @@ export function apiError(
 ) {
   const body: ApiErrorEnvelope = { error: { code, message, details, request_id: "req-123" } };
   return HttpResponse.json(body, { status, headers: { "X-Request-ID": "req-123", ...headers } });
+}
+
+// ----------------------------------------------------------------------------- Module 02 (products & barcodes)
+// Shapes of backend/app/schemas/product.py (origin/zarina b96a5a6). Fictional catalogue data for tests only.
+
+export const CATEGORY_ID = "0c9b8a7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d";
+export const PRODUCT_ID = "5d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c0d";
+export const BARCODE_ID = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d";
+
+/** GET /product-units — the fixed list, in the backend's order. */
+export function unitList(): UnitListResponse {
+  const unit = (code: UnitResponse["code"], fractional: boolean, tg: string, ru: string, en: string): UnitResponse => ({
+    code,
+    fractional,
+    quantity_decimals: fractional ? 3 : 0,
+    labels: { tg, ru, en },
+  });
+  return {
+    items: [
+      unit("pcs", false, "дона", "шт", "pcs"),
+      unit("pack", false, "баста", "упак", "pack"),
+      unit("box", false, "қуттӣ", "кор", "box"),
+      unit("kg", true, "кг", "кг", "kg"),
+      unit("g", true, "г", "г", "g"),
+      unit("l", true, "л", "л", "l"),
+      unit("ml", true, "мл", "мл", "ml"),
+      unit("m", true, "м", "м", "m"),
+    ],
+  };
+}
+
+export function category(overrides: Partial<CategoryResponse> = {}): CategoryResponse {
+  return {
+    id: CATEGORY_ID,
+    name: "Drinks",
+    status: "active",
+    product_count: 1,
+    deactivated_at: null,
+    version: 1,
+    created_at: "2026-12-01T08:00:00Z",
+    updated_at: "2026-12-01T08:00:00Z",
+    ...overrides,
+  };
+}
+
+/** Owner view (purchase price present). Use `{ purchase_price: null }` for the seller view. */
+export function product(overrides: Partial<ProductResponse> = {}): ProductResponse {
+  return {
+    id: PRODUCT_ID,
+    name: "Sparkling water 0.5 L",
+    description: null,
+    sku: "WATER-05",
+    unit: "pcs",
+    category: { id: CATEGORY_ID, name: "Drinks" },
+    purchase_price: "5.20",
+    selling_price: "7.00",
+    currency: "TJS",
+    barcodes: [{ id: BARCODE_ID, barcode: "4870000000011", created_at: "2026-12-01T09:00:00Z" }],
+    status: "active",
+    deactivated_at: null,
+    version: 1,
+    created_at: "2026-12-01T09:00:00Z",
+    updated_at: "2026-12-01T09:00:00Z",
+    ...overrides,
+  };
+}
+
+export function productPage(items: ProductResponse[], overrides: Partial<ProductListResponse> = {}): ProductListResponse {
+  return { items, page: 1, page_size: 25, total: items.length, ...overrides };
 }

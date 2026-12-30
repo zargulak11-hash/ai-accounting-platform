@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { applyApiFieldErrors } from "@/components/forms/api-form-errors";
+import { applyMappedApiFieldErrors } from "@/components/forms/mapped-form-errors";
 import { FormField } from "@/components/forms/FormField";
 import { LoadFailedState } from "@/components/layout/StatusStates";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -141,7 +141,11 @@ function SettingsEditor({ settings }: { settings: BusinessSettingsResponse }) {
         await cache.businessChanged(settings.business_id);
         return;
       }
-      if (!applyApiFieldErrors(apiError, setError, SETTINGS_FIELDS)) setFormError(apiError);
+      // Module 02: 409 BASE_CURRENCY_LOCKED (field base_currency) shows its translated text on the currency field.
+      const mapped = applyMappedApiFieldErrors(apiError, setError, (field) =>
+        (SETTINGS_FIELDS as readonly string[]).includes(field) ? (field as (typeof SETTINGS_FIELDS)[number]) : null,
+      );
+      if (!mapped) setFormError(apiError);
     },
   });
 

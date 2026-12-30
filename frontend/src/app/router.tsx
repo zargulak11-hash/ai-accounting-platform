@@ -1,10 +1,11 @@
 import type { ComponentType } from "react";
-import { createBrowserRouter, type RouteObject } from "react-router";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { NotFoundState } from "@/components/layout/StatusStates";
 import { BusinessGate } from "@/routes/BusinessGate";
+import { HomeGate } from "@/routes/HomeGate";
 import {
   HomeRedirect,
   RequireAuth,
@@ -12,6 +13,7 @@ import {
   RequirePasswordChangePending,
   RequirePasswordSet,
 } from "@/routes/guards";
+import { paths } from "@/routes/paths";
 import { RequirePermission } from "@/routes/RequirePermission";
 import { RouteErrorPage } from "@/routes/RouteErrorPage";
 
@@ -44,6 +46,11 @@ const pages = {
   profile: lazyPage(() => import("@/features/business/pages/ProfilePage"), "ProfilePage"),
   settings: lazyPage(() => import("@/features/business/pages/SettingsPage"), "SettingsPage"),
   staff: lazyPage(() => import("@/features/members/pages/StaffPage"), "StaffPage"),
+  products: lazyPage(() => import("@/features/products/pages/ProductsPage"), "ProductsPage"),
+  newProduct: lazyPage(() => import("@/features/products/pages/ProductCreatePage"), "ProductCreatePage"),
+  product: lazyPage(() => import("@/features/products/pages/ProductDetailPage"), "ProductDetailPage"),
+  editProduct: lazyPage(() => import("@/features/products/pages/ProductEditPage"), "ProductEditPage"),
+  categories: lazyPage(() => import("@/features/categories/pages/CategoriesPage"), "CategoriesPage"),
 };
 
 /**
@@ -88,11 +95,56 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
     ]
   : [];
 
-export const routes: RouteObject[] = [
+/**
+ * FINLEDIQ is a mobile-first product: the accounting app is the Android application, and this website only
+ * presents it. The website's own sign-in, sign-up, business and accounting pages are therefore switched off:
+ * their addresses lead to the download section of the landing page (`/#download`). Their code (auth, businesses,
+ * members, Module 02 products / categories / units) is kept unchanged and still covered by its tests through
+ * `webAppRoutes` below; nothing of it is reachable in the website.
+ */
+
+/** Where every switched-off web-app address leads: the landing page's Android download section. */
+const toDownload = <Navigate to={{ pathname: paths.home, hash: "download" }} replace />;
+
+/** Addresses of the switched-off web app (each also covers its sub-pages). */
+const WEB_APP_PATHS = ["login", "register", "set-password", "businesses/*", "account/*", "b/*"] as const;
+
+/** The website as served: the public landing page at "/", web-app addresses redirected to `/#download`. */
+const mobileOnlyRoutes: RouteObject[] = [
   {
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
     children: [
+      { path: "/", element: <HomeGate publicOnly /> },
+      ...WEB_APP_PATHS.map((path): RouteObject => ({ path, element: toDownload })),
+      ...devRoutes,
+      {
+        path: "*",
+        element: (
+          <main className="px-4 py-16">
+            <NotFoundState />
+          </main>
+        ),
+      },
+    ],
+  },
+];
+
+/**
+ * The full web-app route tree, unchanged. Not served (the website uses `mobileOnlyRoutes`); kept so the existing
+ * web-app code and its tests stay intact.
+ */
+export const webAppRoutes: RouteObject[] = [
+  {
+    element: <RootLayout />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      {
+        // "/": the public website for visitors; signed-in users get the unchanged start-page redirect.
+        path: "/",
+        element: <HomeGate />,
+        children: [{ element: <RequirePasswordSet />, children: [{ index: true, element: <HomeRedirect /> }] }],
+      },
       {
         element: <RequireGuest />,
         children: [
@@ -115,7 +167,6 @@ export const routes: RouteObject[] = [
           {
             element: <RequirePasswordSet />,
             children: [
-              { index: true, element: <HomeRedirect /> },
               {
                 element: <AppShell />,
                 children: [
@@ -134,6 +185,22 @@ export const routes: RouteObject[] = [
                   {
                     element: <RequirePermission permission="member:read" />,
                     children: [{ path: "staff", ...pages.staff }],
+                  },
+                  {
+                    // Module 02: owners and sellers read the catalog; writes need product:manage.
+                    element: <RequirePermission permission="product:read" />,
+                    children: [
+                      { path: "products", ...pages.products },
+                      {
+                        element: <RequirePermission permission="product:manage" />,
+                        children: [
+                          { path: "products/new", ...pages.newProduct },
+                          { path: "products/:productId/edit", ...pages.editProduct },
+                        ],
+                      },
+                      { path: "products/:productId", ...pages.product },
+                      { path: "categories", ...pages.categories },
+                    ],
                   },
                   { path: "*", element: <NotFoundState /> },
                 ],
@@ -154,6 +221,9 @@ export const routes: RouteObject[] = [
     ],
   },
 ];
+
+/** The routes the website serves. */
+export const routes: RouteObject[] = mobileOnlyRoutes;
 
 export function createAppRouter() {
   return createBrowserRouter(routes);
