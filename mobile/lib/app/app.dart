@@ -59,7 +59,9 @@ class _FinAppState extends ConsumerState<FinApp> with WidgetsBindingObserver {
     });
 
     final GoRouter router = ref.watch(routerProvider);
-    final FinThemeId themeId = ref.watch(themeProvider);
+    final FinThemeId storedTheme = ref.watch(themeProvider);
+    // Theme switch hidden: always the Violet (dark violet / white) appearance.
+    final FinThemeId themeId = FinThemeId.switcherEnabled ? storedTheme : FinThemeId.defaultTheme;
     final AppLanguage language = ref.watch(languageProvider);
     return MaterialApp.router(
       title: 'FINLEDIQ',

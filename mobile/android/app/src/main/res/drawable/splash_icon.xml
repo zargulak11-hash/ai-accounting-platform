@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ splash icon: the transparent FINLEDIQ logo symbol (launch_logo, 120 dp wide), centred without scaling
+     and without a backdrop. It fits inside the 192 dp circle the system splash keeps for icons without a background. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="center"
+    android:src="@drawable/launch_logo"
+    android:filter="true" />

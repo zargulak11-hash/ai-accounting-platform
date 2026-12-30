@@ -39,6 +39,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # FINLEDIQ logo artwork (byte-identical copies of the Web frontend/src/assets/brand files): the violet → blue
+  # symbol and the alpha mask of the artwork's own FINLEDIQ lettering.
+  assets:
+    - assets/brand/finlediq-symbol.webp
+    - assets/brand/finlediq-wordmark-mask.webp
+
   # Inter 4.1 (SIL Open Font License, assets/fonts/Inter-OFL-LICENSE.txt) — the Web app's approved font.
   fonts:
     - family: Inter

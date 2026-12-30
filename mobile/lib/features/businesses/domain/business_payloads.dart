@@ -91,12 +91,33 @@ Map<String, Object?>? settingsPayload(BusinessSettings settings, Map<String, Str
   return <String, Object?>{...body, 'version': settings.version};
 }
 
-/// Start page decision from GET /me (contract §2.1): exactly one usable business → open it; no memberships at
-/// all → create one; otherwise → the picker (several businesses, or only deactivated ones).
-String startPathForMemberships(Iterable<({String businessId, String status, String businessStatus})> memberships) {
-  final List<({String businessId, String status, String businessStatus})> all = memberships.toList();
-  final usable = all.where((m) => m.status == 'active' && m.businessStatus == 'active').toList();
-  if (usable.length == 1) return '/b/${usable.single.businessId}';
-  if (all.isEmpty) return '/businesses/new';
-  return '/businesses';
+/// The parts of a `GET /me` membership that decide what the account may open.
+typedef MembershipRef = ({String businessId, String status, String businessStatus});
+
+/// What an account may open under the product rule ONE ACCOUNT = ONE SHOP.
+///
+/// FRONTEND RULE ONLY: the backend still accepts several memberships per user and more than one
+/// `POST /businesses` per account. This decides navigation in the app; it is not server-side enforcement.
+enum ShopAccess {
+  /// No membership yet: the account creates its one shop (the registration flow).
+  none,
+
+  /// Exactly one membership with access: that shop, also while the shop is deactivated (it can be restored).
+  single,
+
+  /// Exactly one membership, but the access to it was deactivated.
+  accessEnded,
+
+  /// More than one membership: the app never picks a shop silently and never offers a switcher.
+  multiple,
+}
+
+/// Decision for the memberships of `GET /me`. [businessId] is set for [ShopAccess.single] and
+/// [ShopAccess.accessEnded] (the one membership), null otherwise.
+({ShopAccess access, String? businessId}) shopAccessFor(Iterable<MembershipRef> memberships) {
+  final List<MembershipRef> all = memberships.toList(growable: false);
+  if (all.isEmpty) return (access: ShopAccess.none, businessId: null);
+  if (all.length > 1) return (access: ShopAccess.multiple, businessId: null);
+  final MembershipRef only = all.single;
+  return (access: only.status == 'active' ? ShopAccess.single : ShopAccess.accessEnded, businessId: only.businessId);
 }

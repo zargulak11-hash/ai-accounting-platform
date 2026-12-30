@@ -7,21 +7,24 @@ import 'fin_context.dart';
 /// (130% 75% at 62% 0%: canvas-glow 0% → canvas-mid 48% → transparent 100%) and — only in Mathematics
 /// Notebook — the squared-paper grid on top (1 px lines of `--color-page-grid` every 26 px).
 class FinBackground extends StatelessWidget {
-  const FinBackground({super.key, required this.child, this.sidebarArt = false});
+  const FinBackground({super.key, required this.child, this.sidebarArt = false, this.surface});
 
   final Widget child;
 
   /// Also paint the Emerald + Champagne `--sidebar-art` (navigation surfaces).
   final bool sidebarArt;
 
+  /// Paint this solid colour instead of the canvas + top light (e.g. the `sidebar` surface of the auth panel).
+  final Color? surface;
+
   @override
   Widget build(BuildContext context) {
     final FinTokens t = context.tokens;
     return CustomPaint(
       painter: _BackgroundPainter(
-        canvas: t.canvas,
-        glow: t.c(FinColor.canvasGlow),
-        mid: t.c(FinColor.canvasMid),
+        canvas: surface ?? t.canvas,
+        glow: surface ?? t.c(FinColor.canvasGlow),
+        mid: surface ?? t.c(FinColor.canvasMid),
         grid: t.pageGrid,
         art: sidebarArt ? t.sidebarArt : const <FinRadialLayer>[],
       ),

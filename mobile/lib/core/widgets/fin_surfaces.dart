@@ -24,7 +24,7 @@ class FinCard extends StatelessWidget {
         child: InkWell(borderRadius: radius, onTap: onTap, child: content),
       );
     }
-    return DecoratedBox(
+    final Widget card = DecoratedBox(
       decoration: BoxDecoration(borderRadius: radius, boxShadow: t.boxShadows(FinElevation.card)),
       child: ClipRRect(
         borderRadius: radius,
@@ -46,6 +46,7 @@ class FinCard extends StatelessWidget {
         ),
       ),
     );
+    return onTap == null ? card : PressScale(child: card);
   }
 }
 
@@ -433,4 +434,37 @@ class DocumentCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Touch translation of the Web card hover: the child shrinks slightly (98.5 %) while a finger is down and springs
+/// back with `ease-out-soft`. It only listens to pointers, so taps still reach the child's own InkWell.
+class PressScale extends StatefulWidget {
+  const PressScale({super.key, required this.child, this.scale = 0.985});
+
+  final Widget child;
+  final double scale;
+
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  bool _down = false;
+
+  void _set(bool value) {
+    if (value != _down) setState(() => _down = value);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _set(true),
+    onPointerUp: (_) => _set(false),
+    onPointerCancel: (_) => _set(false),
+    child: AnimatedScale(
+      scale: _down ? widget.scale : 1,
+      duration: FinMotion.control,
+      curve: FinMotion.easeOutSoft,
+      child: widget.child,
+    ),
+  );
 }

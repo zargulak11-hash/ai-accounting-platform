@@ -154,26 +154,67 @@ void main() {
       expect(find.text(en('profile.edit')), findsNothing);
     });
 
-    testWidgets('settings: BASE_CURRENCY_LOCKED is shown on the currency field', (WidgetTester tester) async {
+    Finder currencyField() => find.byWidgetPredicate(
+      (Widget w) => w is FinSelectField<String> && w.sheetTitle == en('business.field.currency'),
+    );
+    Finder timezoneField() => find.byWidgetPredicate(
+      (Widget w) => w is FinSelectField<String> && w.sheetTitle == en('business.field.timezone'),
+    );
+
+    testWidgets('settings: the business has products → currency field disabled with the reason (contract §3.8)', (
+      WidgetTester tester,
+    ) async {
       final AppHarness app = AppHarness();
       app.business();
-      app.route(
-        'PATCH /businesses/$businessId/settings',
-        (_) => apiError(
+      await app.pump(tester);
+      app.container.read(routerProvider).go('/b/$businessId/settings');
+      await AppHarness.settle(tester, 10);
+
+      final FinSelectField<String> currency = tester.widget(currencyField());
+      expect(currency.enabled, isFalse);
+      expect(currency.value, 'TJS');
+      expect(find.text(en('errors.BASE_CURRENCY_LOCKED')), findsOneWidget);
+      // Only the currency is locked; the other settings stay editable.
+      expect(tester.widget<FinSelectField<String>>(timezoneField()).enabled, isTrue);
+      // One documented call decides it: GET {b}/products?status=all&page_size=1 (deactivated products count too).
+      final Iterable<SentRequest> probes = app.adapter.requests.where(
+        (SentRequest r) => r.path == '/businesses/$businessId/products' && r.query['page_size'] == '1',
+      );
+      expect(probes, isNotEmpty);
+      expect(probes.first.query['status'], 'all');
+    });
+
+    testWidgets('settings: no products → currency field enabled, no lock hint', (WidgetTester tester) async {
+      final AppHarness app = AppHarness();
+      app.business(products: <Map<String, Object?>>[]);
+      await app.pump(tester);
+      app.container.read(routerProvider).go('/b/$businessId/settings');
+      await AppHarness.settle(tester, 10);
+      expect(tester.widget<FinSelectField<String>>(currencyField()).enabled, isTrue);
+      expect(find.text(en('errors.BASE_CURRENCY_LOCKED')), findsNothing);
+    });
+
+    testWidgets('settings: product added elsewhere → 409 BASE_CURRENCY_LOCKED on the field, field locked and reset', (
+      WidgetTester tester,
+    ) async {
+      final AppHarness app = AppHarness();
+      app.business(products: <Map<String, Object?>>[]);
+      app.route('PATCH /businesses/$businessId/settings', (_) {
+        // Someone created a product after this screen checked.
+        app.json('GET /businesses/$businessId/products', page(<Map<String, Object?>>[productJson()]));
+        return apiError(
           409,
           'BASE_CURRENCY_LOCKED',
           details: <Map<String, String>>[
             <String, String>{'field': 'base_currency', 'message': 'locked'},
           ],
-        ),
-      );
+        );
+      });
       await app.pump(tester);
       app.container.read(routerProvider).go('/b/$businessId/settings');
       await AppHarness.settle(tester, 10);
       // Change the currency through the option sheet.
-      final Finder currency = find.byWidgetPredicate(
-        (Widget w) => w is FinSelectField<String> && w.sheetTitle == en('business.field.currency'),
-      );
+      final Finder currency = currencyField();
       await tester.ensureVisible(currency);
       await tester.tap(currency);
       await AppHarness.settle(tester, 10);
@@ -185,6 +226,21 @@ void main() {
       await tester.tap(find.text(en('common.save')));
       await AppHarness.settle(tester, 10);
       expect(find.text(en('errors.BASE_CURRENCY_LOCKED')), findsOneWidget);
+      final FinSelectField<String> locked = tester.widget(currencyField());
+      expect(locked.enabled, isFalse, reason: 'the products check is repeated after the 409');
+      expect(locked.value, 'TJS', reason: 'the refused currency is put back, so other changes can be saved');
+    });
+
+    testWidgets('PASSWORD_CHANGE_REQUIRED during normal use → set-password screen', (WidgetTester tester) async {
+      final AppHarness app = AppHarness();
+      app.business();
+      await app.pump(tester);
+      // The owner reset this account's password elsewhere: the next call is refused and /me now says so.
+      app.json('GET /me', meJson(<String, Object?>{'must_change_password': true}));
+      app.route('GET /businesses/$businessId/products', (_) => apiError(403, 'PASSWORD_CHANGE_REQUIRED'));
+      await tester.tap(find.text(en('nav.products')));
+      await AppHarness.settle(tester, 20);
+      expect(find.text(en('page.setPassword.title')), findsOneWidget);
     });
   });
 
@@ -283,7 +339,7 @@ void main() {
   });
 
   group('appearance', () {
-    testWidgets('all four themes render the app', (WidgetTester tester) async {
+    testWidgets('all five themes render the app', (WidgetTester tester) async {
       final AppHarness app = AppHarness();
       app.business();
       await app.pump(tester);

@@ -25,12 +25,24 @@ class Tokens {
   final DateTime? refreshTokenExpiresAt;
 
   /// From a `TokenPair` response (`access_token_expires_in` is seconds).
+  ///
+  /// Throws [FormatException] (never a crash) when a required value is missing or empty. A body-token client must
+  /// always receive `refresh_token`; Module 01.1 sends `null` only to browsers that use the refresh cookie, which
+  /// this app never does. Other new fields (such as `csrf_token`) are ignored. The message names the field only,
+  /// never a value.
   factory Tokens.fromPair(Map<String, dynamic> pair, DateTime now) {
+    final Object? access = pair['access_token'];
+    final Object? expiresIn = pair['access_token_expires_in'];
+    final Object? refresh = pair['refresh_token'];
+    if (access is! String || access.isEmpty) throw const FormatException('TokenPair: access_token missing');
+    if (expiresIn is! num) throw const FormatException('TokenPair: access_token_expires_in missing');
+    if (refresh is! String || refresh.isEmpty) throw const FormatException('TokenPair: refresh_token missing');
+    final Object? sessionEnd = pair['refresh_token_expires_at'];
     return Tokens(
-      accessToken: pair['access_token'] as String,
-      accessTokenExpiresAt: now.add(Duration(seconds: (pair['access_token_expires_in'] as num).toInt())),
-      refreshToken: pair['refresh_token'] as String,
-      refreshTokenExpiresAt: DateTime.tryParse(pair['refresh_token_expires_at'] as String? ?? ''),
+      accessToken: access,
+      accessTokenExpiresAt: now.add(Duration(seconds: expiresIn.toInt())),
+      refreshToken: refresh,
+      refreshTokenExpiresAt: sessionEnd is String ? DateTime.tryParse(sessionEnd) : null,
     );
   }
 

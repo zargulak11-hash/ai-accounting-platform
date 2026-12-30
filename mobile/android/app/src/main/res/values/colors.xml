@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch window: the default Violet theme's canvas (Web fq-canvas-soft, lib/core/theme/fin_brand.dart).
+         Launcher icon backdrop: Emerald Green #07160f, as approved for the icon (unchanged). -->
+    <color name="finlediq_window">#F5F2FF</color>       <!-- launch screen, window behind Flutter -->
+    <color name="finlediq_icon_background">#07160F</color> <!-- launcher icon backdrop behind the logo symbol -->
+    <!-- Launch splash: deep violet-navy, equal to BrandSplash.base (lib/features/auth/presentation/brand_splash.dart),
+         so the first Flutter frame continues the native splash without a visible change. -->
+    <color name="finlediq_splash">#0C0A2B</color>
+</resources>

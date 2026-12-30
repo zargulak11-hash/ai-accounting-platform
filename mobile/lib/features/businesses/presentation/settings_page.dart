@@ -162,6 +162,12 @@ class _SettingsEditorState extends ConsumerState<_SettingsEditor> {
       } else if (api.code == 'BUSINESS_DEACTIVATED') {
         cache.businessChanged(id);
       } else {
+        if (api.code == 'BASE_CURRENCY_LOCKED') {
+          // Products were added since this screen checked: lock the field and put the stored currency back, so the
+          // other changes can still be saved.
+          cache.invalidate(businessHasProductsProvider(id));
+          _values.baseCurrency = widget.settings.baseCurrency;
+        }
         // Module 02: 409 BASE_CURRENCY_LOCKED (field base_currency) shows its translated text on the currency field.
         final FieldErrors fields = apiFieldErrors(
           api,
@@ -183,6 +189,11 @@ class _SettingsEditorState extends ConsumerState<_SettingsEditor> {
   @override
   Widget build(BuildContext context) {
     final Translator tr = ref.watch(translatorProvider);
+    final Business business = BusinessScope.of(context);
+    // Contract §3.8: disable the currency field once the business has products. If the check cannot be made, the
+    // field stays enabled and the backend's 409 BASE_CURRENCY_LOCKED is shown instead.
+    final bool currencyLocked =
+        business.can(Permission.productRead) && (ref.watch(businessHasProductsProvider(business.id)).value ?? false);
     final String example = _safeExample(_values.dateFormat, _values.timezone);
     return FinCard(
       child: Column(
@@ -213,6 +224,7 @@ class _SettingsEditorState extends ConsumerState<_SettingsEditor> {
                   values: _values,
                   errors: _errors,
                   current: widget.settings,
+                  currencyLocked: currencyLocked,
                   onChanged: () => setState(() => _errors = const <String, String>{}),
                 ),
                 if (example.isNotEmpty) ...<Widget>[

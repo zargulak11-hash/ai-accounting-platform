@@ -1,28 +1,24 @@
 import '../../../core/api/api_client.dart';
-import '../../../core/api/json.dart';
 import '../../../core/api/parse.dart';
 import '../domain/business.dart';
 
-/// Business endpoints (Module 01 contract §3):
-///   GET    /businesses                     page, page_size, q, status, sort
-///   POST   /businesses                     any signed-in user → 201
+/// Business endpoints (Module 01 contract §3) used by the app:
+///   POST   /businesses                     any signed-in user → 201 (the app calls it only without a membership)
 ///   GET    /businesses/{id}                business:read
 ///   PATCH  /businesses/{id}                business:update (+ business `version`)
 ///   DELETE /businesses/{id}?confirm_name=  business:deactivate → 204 (soft: nothing is deleted)
 ///   POST   /businesses/{id}/restore        business:restore
 ///   GET    /businesses/{id}/settings       business:read
 ///   PATCH  /businesses/{id}/settings       business_settings:update (+ settings `version`)
+///
+/// `GET /businesses` (the list of all businesses of the caller) is NOT used: ONE ACCOUNT = ONE SHOP, so the app
+/// has no shop list or switcher. The backend still offers that endpoint and does not limit shops per account.
 class BusinessRepository {
   BusinessRepository(this._api);
 
   final ApiClient _api;
 
   String _path(String id) => '/businesses/${seg(id)}';
-
-  Future<PagedList<BusinessSummary>> list(BusinessListQuery query) async {
-    final Object? body = await _api.get('/businesses', query: query.toQuery());
-    return parseBody(body, (Json json) => PagedList<BusinessSummary>.fromJson(json, BusinessSummary.fromJson));
-  }
 
   Future<Business> get(String id) async => parseBody(await _api.get(_path(id)), Business.fromJson);
 

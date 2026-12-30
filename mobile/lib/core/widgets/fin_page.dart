@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth/domain/user.dart';
 import '../localization/language_controller.dart';
 import '../localization/translator.dart';
+import '../theme/fin_brand.dart';
 import '../theme/fin_theme_id.dart';
 import '../theme/fin_theme_sets.dart';
 import '../theme/fin_tokens.dart';
@@ -12,65 +13,134 @@ import 'fin_background.dart';
 import 'fin_button.dart';
 import 'fin_context.dart';
 
-/// Brand mark: gradient "F" tile + FINLED/IQ wordmark (IQ in gold).
+/// The FINLEDIQ logo, as the Web `components/layout/Logo.tsx` draws it from the approved artwork:
+/// the violet → blue symbol (assets/brand/finlediq-symbol.webp, 35 px high) and the artwork's own FINLEDIQ
+/// lettering (assets/brand/finlediq-wordmark-mask.webp, 16 px high). The logo adapts to the active theme (Web
+/// `--color-logo-*`): "FINLED" in [FinColor.logoWordmark] (the theme's text colour), "IQ" from
+/// [FinColor.logoIqFrom] to [FinColor.logoIqTo]. Violet and Notebook keep the artwork's own [iqFrom] → [iqTo];
+/// Emerald (dark) uses a lighter tint of the same hues and the warm cream themes a deeper one. The symbol is
+/// never recoloured. [compact] scales it for app bars.
 class FinLogo extends StatelessWidget {
   const FinLogo({super.key, this.compact = false});
 
   final bool compact;
 
+  /// Paths of the logo artwork (byte-identical copies of the Web files).
+  static const String symbolAsset = 'assets/brand/finlediq-symbol.webp';
+  static const String wordmarkAsset = 'assets/brand/finlediq-wordmark-mask.webp';
+
+  /// The artwork's original "IQ" gradient (Web `--fq-logo-iq-from` / `--fq-logo-iq-to`). The logo draws the active
+  /// theme's [FinColor.logoIqFrom] / [FinColor.logoIqTo], which equal these in Violet and Notebook.
+  static const Color iqFrom = FinBrand.logoIqFrom;
+  static const Color iqTo = FinBrand.logoIqTo;
+
+  /// The wordmark fill for theme [t] at [wordmarkStops] (Web `brand-wordmark`): "FINLED" in the theme's wordmark
+  /// colour up to 74.5 %, then "IQ" from the theme's IQ start to its IQ end.
+  static List<Color> wordmarkColors(FinTokens t) => <Color>[
+    t.c(FinColor.logoWordmark),
+    t.c(FinColor.logoWordmark),
+    t.c(FinColor.logoIqFrom),
+    t.c(FinColor.logoIqTo),
+  ];
+  static const List<double> wordmarkStops = <double>[0, 0.745, 0.76, 1];
+
   @override
   Widget build(BuildContext context) {
     final FinTokens t = context.tokens;
+    final double scale = compact ? 0.86 : 1;
+    final double wordHeight = 16 * scale;
     return Semantics(
       label: 'FINLEDIQ',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            width: compact ? 30 : 36,
-            height: compact ? 30 : 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(FinRadius.lg),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[t.brand400, t.c(FinColor.brand600)],
-              ),
-            ),
-            child: Text(
-              'F',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w800,
-                fontSize: compact ? 15 : 17,
-                color: t.c(FinColor.brand950),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text.rich(
-            TextSpan(
-              children: <InlineSpan>[
-                TextSpan(
-                  text: 'FINLED',
-                  style: TextStyle(color: t.fg),
-                ),
-                TextSpan(
-                  text: 'IQ',
-                  style: TextStyle(color: t.gold400),
-                ),
-              ],
-            ),
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w800,
-              fontSize: compact ? 16 : 18,
-              letterSpacing: 0.4,
+          FinLogoMark(size: 35 * scale),
+          SizedBox(width: 10 * scale),
+          SizedBox(
+            key: const ValueKey<String>('finlediq-wordmark'),
+            height: wordHeight,
+            width: wordHeight * 570 / 83,
+            child: ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (Rect bounds) =>
+                  LinearGradient(colors: wordmarkColors(t), stops: wordmarkStops).createShader(bounds),
+              child: Image.asset(wordmarkAsset, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The logo symbol alone (Web `LogoMark`): the artwork's violet → blue "F" with the rising chart, [size] high,
+/// artwork proportions 357 × 272.
+class FinLogoMark extends StatelessWidget {
+  const FinLogoMark({super.key, this.size = 35});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    FinLogo.symbolAsset,
+    height: size,
+    width: size * 357 / 272,
+    fit: BoxFit.contain,
+    filterQuality: FilterQuality.medium,
+    excludeFromSemantics: true,
+  );
+}
+
+/// Web `animate-rise-in` (opacity 0 → 1, 6 px → 0, 220 ms ease-out-soft) played once when the widget first
+/// appears. [delay] staggers several of them. Skipped when the system asks for reduced motion.
+class RiseIn extends StatefulWidget {
+  const RiseIn({super.key, required this.child, this.delay = Duration.zero, this.offset = 6});
+
+  final Widget child;
+  final Duration delay;
+  final double offset;
+
+  @override
+  State<RiseIn> createState() => _RiseInState();
+}
+
+class _RiseInState extends State<RiseIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: FinMotion.riseIn + widget.delay,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_controller.isAnimating || _controller.isCompleted) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double start = widget.delay.inMicroseconds / _controller.duration!.inMicroseconds;
+    final Animation<double> progress = CurvedAnimation(
+      parent: _controller,
+      curve: Interval(start, 1, curve: FinMotion.easeOutSoft),
+    );
+    return AnimatedBuilder(
+      animation: progress,
+      child: widget.child,
+      builder: (BuildContext context, Widget? child) => Opacity(
+        opacity: progress.value,
+        child: Transform.translate(offset: Offset(0, widget.offset * (1 - progress.value)), child: child),
       ),
     );
   }
@@ -84,6 +154,14 @@ class PreferencesButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final Translator tr = ref.watch(translatorProvider);
     final FinThemeId theme = ref.watch(themeProvider);
+    // Theme switch hidden: the sheet offers only the language.
+    if (!FinThemeId.switcherEnabled) {
+      return FinButton.icon(
+        icon: Icons.translate_rounded,
+        tooltip: tr('language.label'),
+        onPressed: () => showPreferencesSheet(context),
+      );
+    }
     return FinButton.icon(
       icon: Icons.palette_outlined,
       tooltip: tr('theme.open', <String, Object?>{'theme': tr('theme.${theme.id}')}),
@@ -115,20 +193,22 @@ class _PreferencesSheet extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(tr('theme.title'), style: FinText.cardTitle(t.fg)),
-            const SizedBox(height: 12),
-            for (final FinThemeId theme in FinThemeId.values) ...<Widget>[
-              _ThemeOption(
-                theme: theme,
-                selected: theme == current,
-                title: tr('theme.${theme.id}'),
-                description: tr('theme.${theme.id}.description'),
-                onTap: () => ref.read(themeProvider.notifier).setTheme(theme),
-              ),
-              const SizedBox(height: 8),
+            if (FinThemeId.switcherEnabled) ...<Widget>[
+              Text(tr('theme.title'), style: FinText.cardTitle(t.fg)),
+              const SizedBox(height: 12),
+              for (final FinThemeId theme in FinThemeId.values) ...<Widget>[
+                _ThemeOption(
+                  theme: theme,
+                  selected: theme == current,
+                  title: tr('theme.${theme.id}'),
+                  description: tr('theme.${theme.id}.description'),
+                  onTap: () => ref.read(themeProvider.notifier).setTheme(theme),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Text(tr('theme.note'), style: FinText.xs(t.fgSubtle)),
+              const SizedBox(height: 22),
             ],
-            Text(tr('theme.note'), style: FinText.xs(t.fgSubtle)),
-            const SizedBox(height: 22),
             Text(tr('language.label'), style: FinText.cardTitle(t.fg)),
             const SizedBox(height: 12),
             Wrap(

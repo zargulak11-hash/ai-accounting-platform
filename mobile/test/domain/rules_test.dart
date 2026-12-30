@@ -1,4 +1,5 @@
 import 'package:finlediq_mobile/app/paths.dart';
+import 'package:finlediq_mobile/app/router.dart';
 import 'package:finlediq_mobile/core/format/dates.dart';
 import 'package:finlediq_mobile/core/format/money.dart';
 import 'package:finlediq_mobile/core/validation/amount.dart';
@@ -190,33 +191,95 @@ void main() {
       expect(isAcceptableUrl('ftp://example.tj'), isFalse);
       expect(isAcceptableUrl('javascript:alert(1)'), isFalse);
     });
+  });
 
-    test('start page from memberships', () {
-      ({String businessId, String status, String businessStatus}) m(String id, String status, String bs) =>
-          (businessId: id, status: status, businessStatus: bs);
+  group('ONE ACCOUNT = ONE SHOP (start page and guard)', () {
+    const String a = '11111111-1111-4111-8111-111111111111';
+    const String b = '22222222-2222-4222-8222-222222222222';
+    MembershipRef m(String id, {String status = 'active', String businessStatus = 'active'}) =>
+        (businessId: id, status: status, businessStatus: businessStatus);
+    const List<MembershipRef> none = <MembershipRef>[];
+
+    test('decision: none, single (also deactivated shop), access ended, multiple', () {
+      expect(shopAccessFor(none), (access: ShopAccess.none, businessId: null));
+      expect(shopAccessFor(<MembershipRef>[m(a)]), (access: ShopAccess.single, businessId: a));
+      expect(shopAccessFor(<MembershipRef>[m(a, businessStatus: 'deactivated')]), (
+        access: ShopAccess.single,
+        businessId: a,
+      ), reason: 'a deactivated shop is still the account\'s shop (restore banner)');
+      expect(shopAccessFor(<MembershipRef>[m(a, status: 'deactivated')]), (
+        access: ShopAccess.accessEnded,
+        businessId: a,
+      ));
+      expect(shopAccessFor(<MembershipRef>[m(a, status: 'something-new')]).access, ShopAccess.accessEnded);
+      expect(shopAccessFor(<MembershipRef>[m(a), m(b)]), (access: ShopAccess.multiple, businessId: null));
       expect(
-        startPathForMemberships(<({String businessId, String status, String businessStatus})>[]),
-        '/businesses/new',
+        shopAccessFor(<MembershipRef>[m(a), m(b, status: 'deactivated')]).access,
+        ShopAccess.multiple,
+        reason: 'never pick one of several memberships silently',
       );
-      expect(
-        startPathForMemberships(<({String businessId, String status, String businessStatus})>[
-          m('a', 'active', 'active'),
-        ]),
-        '/b/a',
-      );
-      expect(
-        startPathForMemberships(<({String businessId, String status, String businessStatus})>[
-          m('a', 'active', 'deactivated'),
-        ]),
-        '/businesses',
-      );
-      expect(
-        startPathForMemberships(<({String businessId, String status, String businessStatus})>[
-          m('a', 'active', 'active'),
-          m('b', 'active', 'active'),
-        ]),
-        '/businesses',
-      );
+    });
+
+    test('start page: create, the one shop, or a blocking page — never a shop list', () {
+      expect(startPathForMemberships(none), Paths.newBusiness);
+      expect(startPathForMemberships(<MembershipRef>[m(a)]), '/b/$a');
+      expect(startPathForMemberships(<MembershipRef>[m(a, businessStatus: 'deactivated')]), '/b/$a');
+      expect(startPathForMemberships(<MembershipRef>[m(a, status: 'deactivated')]), Paths.shopAccessEnded);
+      expect(startPathForMemberships(<MembershipRef>[m(a), m(b)]), Paths.shopAccessMultiple);
+      for (final List<MembershipRef> ms in <List<MembershipRef>>[
+        none,
+        <MembershipRef>[m(a)],
+        <MembershipRef>[m(a), m(b)],
+      ]) {
+        expect(startPathForMemberships(ms), isNot('/businesses'));
+      }
+    });
+
+    test('guard without a membership: only creating the shop (and the personal account page)', () {
+      expect(singleShopRedirect(Paths.home, none), Paths.newBusiness);
+      expect(singleShopRedirect(Paths.newBusiness, none), isNull);
+      expect(singleShopRedirect(Paths.account, none), isNull);
+      expect(singleShopRedirect('/b/$a', none), Paths.newBusiness);
+      expect(singleShopRedirect('/b/$a/products', none), Paths.newBusiness);
+      expect(singleShopRedirect(Paths.shopAccessMultiple, none), Paths.newBusiness);
+    });
+
+    test('guard with one shop: its pages and the account page; never create another or open another shop', () {
+      final List<MembershipRef> one = <MembershipRef>[m(a)];
+      expect(singleShopRedirect(Paths.home, one), '/b/$a');
+      expect(singleShopRedirect('/b/$a', one), isNull);
+      expect(singleShopRedirect('/b/$a/products/x/edit', one), isNull);
+      expect(singleShopRedirect('/b/${a.toUpperCase()}/settings', one), isNull);
+      expect(singleShopRedirect(Paths.account, one), isNull);
+      expect(singleShopRedirect(Paths.newBusiness, one), '/b/$a', reason: 'no second shop from this account');
+      expect(singleShopRedirect('/b/$b', one), '/b/$a', reason: 'no navigation to another shop');
+      expect(singleShopRedirect('/b/$b/products', one), '/b/$a');
+      expect(singleShopRedirect(Paths.shopAccessMultiple, one), '/b/$a');
+      expect(singleShopRedirect(Paths.shopAccessEnded, one), '/b/$a');
+    });
+
+    test('guard when blocked: every page leads to the blocking page', () {
+      final List<MembershipRef> two = <MembershipRef>[m(a), m(b)];
+      final List<MembershipRef> ended = <MembershipRef>[m(a, status: 'deactivated')];
+      for (final String loc in <String>[Paths.home, '/b/$a', '/b/$b/products', Paths.newBusiness, Paths.account]) {
+        expect(singleShopRedirect(loc, two), Paths.shopAccessMultiple, reason: loc);
+        expect(singleShopRedirect(loc, ended), Paths.shopAccessEnded, reason: loc);
+      }
+      expect(singleShopRedirect(Paths.shopAccessMultiple, two), isNull);
+      expect(singleShopRedirect(Paths.shopAccessEnded, ended), isNull);
+      expect(singleShopRedirect(Paths.shopAccessEnded, two), Paths.shopAccessMultiple);
+    });
+
+    test('paths: business id of a location; blocking pages are never a "return to" target', () {
+      expect(Paths.businessIdOf('/b/$a'), a);
+      expect(Paths.businessIdOf('/b/$a/products/1'), a);
+      expect(Paths.businessIdOf('/b/a%20b/x'), 'a b');
+      expect(Paths.businessIdOf('/b/%E0%A4%A'), '%E0%A4%A');
+      expect(Paths.businessIdOf('/account'), isNull);
+      expect(Paths.businessIdOf('/b/'), isNull);
+      expect(Paths.safeReturnPath(Paths.shopAccessMultiple), isNull);
+      expect(Paths.safeReturnPath(Paths.shopAccessEnded), isNull);
+      expect(Paths.safeReturnPath('/b/$a/products'), '/b/$a/products');
     });
   });
 

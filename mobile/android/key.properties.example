@@ -1,0 +1,17 @@
+# FINLEDIQ release signing - TEMPLATE ONLY, contains no secrets. Safe to commit.
+#
+# 1. Copy this file to android/key.properties (same folder). key.properties is git-ignored
+#    (android/.gitignore) and must never be committed, shared or pasted anywhere.
+# 2. Fill in the four values below for the production upload key.
+# 3. Keep the keystore file itself OUTSIDE this repository, for example:
+#      C:/Users/<you>/.finlediq-signing/finlediq-upload.jks
+#    Use forward slashes in the path. A relative path is resolved from the android/ folder.
+#    Back up the keystore and its passwords somewhere safe (password manager + an offline copy):
+#    the same key must sign every future update of the app.
+#
+# Never use the Android debug keystore (~/.android/debug.keystore, alias androiddebugkey): the build refuses it.
+
+storeFile=C:/Users/<you>/.finlediq-signing/finlediq-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

@@ -89,6 +89,10 @@ enum FinColor {
   // chart (not used by Module 01/02 screens; kept for parity)
   chartMuted,
   chartLegendMuted,
+  // logo (FinLogo): "FINLED" and the "IQ" gradient of the wordmark, per theme (Web --color-logo-*)
+  logoWordmark,
+  logoIqFrom,
+  logoIqTo,
 }
 
 /// A CSS box-shadow layer. `inset` layers are drawn as a 1 px inner top highlight by the card widget, because

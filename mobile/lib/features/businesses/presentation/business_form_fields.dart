@@ -182,6 +182,7 @@ class SettingsFields extends ConsumerWidget {
     required this.onChanged,
     this.current,
     this.enabled = true,
+    this.currencyLocked = false,
   });
 
   final SettingsValues values;
@@ -192,6 +193,9 @@ class SettingsFields extends ConsumerWidget {
   final BusinessSettings? current;
   final bool enabled;
 
+  /// The business has products: the base currency cannot change (contract §3.8), so its field is disabled.
+  final bool currencyLocked;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final Translator tr = ref.watch(translatorProvider);
@@ -201,17 +205,20 @@ class SettingsFields extends ConsumerWidget {
       String labelKey,
       String value,
       List<FinOption<String>> options,
-      ValueChanged<String> set,
-    ) => Padding(
+      ValueChanged<String> set, {
+      bool locked = false,
+      String? hint,
+    }) => Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: FinFormField(
         label: tr(labelKey),
+        hint: hint,
         error: errors[field],
         child: FinSelectField<String>(
           value: value,
           sheetTitle: tr(labelKey),
           invalid: errors[field] != null,
-          enabled: enabled,
+          enabled: enabled && !locked,
           options: options,
           onChanged: (String v) {
             set(v);
@@ -230,6 +237,8 @@ class SettingsFields extends ConsumerWidget {
           values.baseCurrency,
           currencyOptions(language, current?.baseCurrency),
           (String v) => values.baseCurrency = v,
+          locked: currencyLocked,
+          hint: currencyLocked ? tr('errors.BASE_CURRENCY_LOCKED') : null,
         ),
         select(
           'timezone',

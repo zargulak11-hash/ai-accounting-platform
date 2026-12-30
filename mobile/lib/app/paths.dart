@@ -5,9 +5,14 @@ abstract final class Paths {
   static const String login = '/login';
   static const String register = '/register';
   static const String setPassword = '/set-password';
-  static const String businesses = '/businesses';
+
+  /// Creating the account's one shop (only while the account has no membership; ONE ACCOUNT = ONE SHOP).
   static const String newBusiness = '/businesses/new';
   static const String account = '/account';
+
+  /// Blocking pages of the single-shop rule: the account has more than one membership, or its access ended.
+  static const String shopAccessMultiple = '/shop-access/multiple';
+  static const String shopAccessEnded = '/shop-access/ended';
 
   static String _id(String id) => Uri.encodeComponent(id);
 
@@ -30,6 +35,20 @@ abstract final class Paths {
 
   static bool isUuid(String? value) => value != null && _uuid.hasMatch(value);
 
+  /// The business id of a `/b/:businessId/...` location (decoded), or null for any other location.
+  static String? businessIdOf(String location) {
+    if (!location.startsWith('/b/')) return null;
+    final String segment = location.substring(3).split('/').first;
+    if (segment.isEmpty) return null;
+    try {
+      return Uri.decodeComponent(segment);
+    } on Object {
+      return segment;
+    }
+  }
+
+  static bool isShopAccessPage(String location) => location == shopAccessMultiple || location == shopAccessEnded;
+
   static const Set<String> _guestOnly = <String>{login, register};
 
   static bool isGuestOnly(String location) => _guestOnly.contains(location);
@@ -39,7 +58,9 @@ abstract final class Paths {
     if (from == null || from.isEmpty) return null;
     if (!from.startsWith('/') || from.startsWith('//') || from.contains('\\')) return null;
     final String path = Uri.tryParse(from)?.path ?? '';
-    if (path.isEmpty || _guestOnly.contains(path) || path == splash || path == setPassword) return null;
+    if (path.isEmpty || _guestOnly.contains(path) || path == splash || path == setPassword || isShopAccessPage(path)) {
+      return null;
+    }
     return from;
   }
 }

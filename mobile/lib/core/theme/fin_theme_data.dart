@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
 import 'fin_theme_id.dart';
@@ -47,6 +48,16 @@ ThemeData buildFinTheme(FinThemeId id) {
     canvasColor: t.surfaceOverlay,
     dividerColor: t.line,
     splashFactory: InkSparkle.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: <TargetPlatform, PageTransitionsBuilder>{
+        TargetPlatform.android: FinPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: FinPageTransitionsBuilder(),
+        TargetPlatform.linux: FinPageTransitionsBuilder(),
+        TargetPlatform.windows: FinPageTransitionsBuilder(),
+        TargetPlatform.macOS: FinPageTransitionsBuilder(),
+      },
+    ),
     highlightColor: t.tint.withValues(alpha: 0.04),
     splashColor: t.tint.withValues(alpha: 0.06),
     textSelectionTheme: TextSelectionThemeData(
@@ -115,4 +126,36 @@ ThemeData buildFinTheme(FinThemeId id) {
     ),
     extensions: <ThemeExtension<dynamic>>[t],
   );
+}
+
+/// Page change in the Web motion language (`animate-rise-in`, ease-out-soft), sized for a full screen: the new page
+/// fades in while rising 18 px; the page underneath fades back a little. With reduced motion the
+/// route's animations still run but are not drawn as movement (opacity only).
+class FinPageTransitionsBuilder extends PageTransitionsBuilder {
+  const FinPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final bool reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final Animation<double> enter = CurvedAnimation(
+      parent: animation,
+      curve: FinMotion.easeOutSoft,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final Animation<double> under = CurvedAnimation(parent: secondaryAnimation, curve: FinMotion.easeOutSoft);
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[enter, under]),
+      child: child,
+      builder: (BuildContext context, Widget? child) => Opacity(
+        opacity: enter.value * (1 - 0.35 * under.value),
+        child: Transform.translate(offset: Offset(0, reduce ? 0 : 18 * (1 - enter.value)), child: child),
+      ),
+    );
+  }
 }

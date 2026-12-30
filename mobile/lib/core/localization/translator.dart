@@ -49,6 +49,16 @@ class Translator {
       final int minutes = (seconds / 60).ceil();
       return call('errors.ACCOUNT_TEMPORARILY_LOCKED', <String, Object>{'minutes': minutes < 1 ? 1 : minutes});
     }
+    if (error.code == 'RATE_LIMITED') {
+      // Module 01.1: wait Retry-After seconds. Under a minute in seconds, otherwise in whole minutes (rounded up).
+      final int? seconds = error.retryAfterSeconds;
+      if (seconds == null) return call('mobile.errors.rateLimited');
+      if (seconds < 60) {
+        return call('mobile.errors.rateLimited.seconds', <String, Object>{'seconds': seconds < 1 ? 1 : seconds});
+      }
+      return call('mobile.errors.rateLimited.minutes', <String, Object>{'minutes': (seconds / 60).ceil()});
+    }
+    if (error.code == ClientErrorCodes.mobileSignInUnavailable) return call('mobile.errors.signInUnavailable');
     final String key = 'errors.${error.code}';
     if (isMessageKey(key)) return call(key);
     return error.message.isNotEmpty ? error.message : call('errors.CLIENT_UNEXPECTED_RESPONSE');

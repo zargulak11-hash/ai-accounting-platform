@@ -4,7 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Debug builds only: plain HTTP is allowed to a local development backend (10.0.2.2 = the host machine
-         from the Android emulator, localhost, 127.0.0.1). Release builds keep Android's default: HTTPS only. -->
+    <!-- Debug builds only: plain HTTP is allowed to a development backend (emulator host 10.0.2.2, localhost,
+         127.0.0.1 or a private local-network address; see res/xml/network_security_config.xml). Release builds keep
+         Android's default: HTTPS only. -->
     <application android:networkSecurityConfig="@xml/network_security_config"/>
 </manifest>

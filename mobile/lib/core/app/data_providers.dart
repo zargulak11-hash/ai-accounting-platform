@@ -12,14 +12,6 @@ import 'providers.dart';
 /// Server data, cached per session (every provider watches [sessionEpochProvider]). Equivalent of the Web's
 /// TanStack Query keys (lib/query-keys.ts).
 
-final businessListProvider = FutureProvider.autoDispose.family<PagedList<BusinessSummary>, BusinessListQuery>((
-  Ref ref,
-  BusinessListQuery query,
-) {
-  ref.watch(sessionEpochProvider);
-  return ref.watch(businessRepositoryProvider).list(query);
-});
-
 final businessProvider = FutureProvider.autoDispose.family<Business, String>((Ref ref, String businessId) {
   ref.watch(sessionEpochProvider);
   return ref.watch(businessRepositoryProvider).get(businessId);
@@ -59,6 +51,17 @@ final productListProvider = FutureProvider.autoDispose.family<PagedList<Product>
   return ref.watch(productRepositoryProvider).list(key.businessId, key.query, canSeeCost: key.canSeeCost);
 });
 
+/// Whether the business has at least one product, active or deactivated (Module 01 contract §3.8: once it does, a
+/// different `base_currency` is refused with 409 BASE_CURRENCY_LOCKED and the currency field should be disabled).
+/// One documented call: `GET {b}/products?status=all&page_size=1`, reading only `total`. Needs `product:read`.
+final businessHasProductsProvider = FutureProvider.autoDispose.family<bool, String>((Ref ref, String businessId) async {
+  ref.watch(sessionEpochProvider);
+  final PagedList<Product> page = await ref
+      .watch(productRepositoryProvider)
+      .list(businessId, const ProductListQuery(pageSize: 1, status: 'all'), canSeeCost: false);
+  return page.total > 0;
+});
+
 typedef ProductKey = ({String businessId, String productId, bool canSeeCost});
 
 final productProvider = FutureProvider.autoDispose.family<Product, ProductKey>((Ref ref, ProductKey key) {
@@ -73,10 +76,10 @@ class DataCache {
 
   final void Function(ProviderOrFamily provider) invalidate;
 
-  /// Business detail (with my_permissions/version), business lists and /me (memberships carry name and status).
+  /// Business detail (with my_permissions/version) and /me (memberships carry name and status). There is no
+  /// business list to refresh: ONE ACCOUNT = ONE SHOP.
   void businessChanged(String businessId) {
     invalidate(businessProvider(businessId));
-    invalidate(businessListProvider);
     invalidate(meProvider);
   }
 
@@ -91,6 +94,7 @@ class DataCache {
     invalidate(productProvider);
     invalidate(productListProvider);
     invalidate(categoriesProvider);
+    invalidate(businessHasProductsProvider);
   }
 
   /// Category changes show up in category lists and in products (embedded name, list filter).

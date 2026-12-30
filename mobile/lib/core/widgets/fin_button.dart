@@ -10,7 +10,7 @@ enum FinButtonVariant { primary, secondary, ghost, gold, cream, link, documentLi
 /// icon 38 px square (radius 10), inline (text only).
 enum FinButtonSize { sm, md, lg, icon, inline }
 
-class FinButton extends StatelessWidget {
+class FinButton extends StatefulWidget {
   const FinButton({
     super.key,
     required this.label,
@@ -53,14 +53,27 @@ class FinButton extends StatelessWidget {
   final String? tooltip;
 
   @override
+  State<FinButton> createState() => _FinButtonState();
+}
+
+/// Touch translation of the Web hover/active styles: while pressed the button scales to 97 % and a primary
+/// button shows the brand `shadow-glow-sm`; colours change over 150 ms with `ease-out-soft`.
+class _FinButtonState extends State<FinButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (value != _pressed) setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final FinTokens t = context.tokens;
-    final bool disabled = onPressed == null || loading;
+    final bool disabled = widget.onPressed == null || widget.loading;
 
-    final ({Color bg, Color fg, Color? pressed, FontWeight weight}) style = switch (variant) {
+    final ({Color bg, Color fg, Color? pressed, FontWeight weight}) style = switch (widget.variant) {
       FinButtonVariant.primary => (
-        bg: disabled && !loading ? t.brand800 : t.brand400,
-        fg: disabled && !loading ? t.fgSubtle : t.fgInverse,
+        bg: disabled && !widget.loading ? t.brand800 : t.brand400,
+        fg: disabled && !widget.loading ? t.fgSubtle : t.fgInverse,
         pressed: t.c(FinColor.brandPress),
         weight: FontWeight.w700,
       ),
@@ -113,9 +126,9 @@ class FinButton extends StatelessWidget {
       FinButtonVariant.cream,
       FinButtonVariant.danger,
       FinButtonVariant.documentLink,
-    }.contains(variant);
+    }.contains(widget.variant);
 
-    final ({double height, double radius, double font, double padding}) metrics = switch (size) {
+    final ({double height, double radius, double font, double padding}) metrics = switch (widget.size) {
       FinButtonSize.sm => (height: 34, radius: FinRadius.md, font: 13, padding: 12),
       FinButtonSize.md => (height: 45, radius: FinRadius.xl, font: 14, padding: 16),
       FinButtonSize.lg => (height: 48, radius: FinRadius.xl, font: 15, padding: 24),
@@ -123,56 +136,100 @@ class FinButton extends StatelessWidget {
       FinButtonSize.inline => (height: 32, radius: FinRadius.sm, font: 13, padding: 0),
     };
 
-    final Color fg = foreground ?? style.fg;
-    final double iconSize = size == FinButtonSize.icon ? 18 : 15;
-    final Widget content = loading
-        ? SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+    final Color fg = widget.foreground ?? style.fg;
+    final double iconSize = widget.size == FinButtonSize.icon ? 18 : 15;
+    final Widget content = widget.loading
+        ? SizedBox.square(
+            key: const ValueKey<String>('loading'),
+            dimension: 16,
+            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+          )
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              if (icon != null) Icon(icon, size: iconSize, color: fg),
-              if (icon != null && label.isNotEmpty) const SizedBox(width: 6),
-              if (label.isNotEmpty)
+              if (widget.icon != null) Icon(widget.icon, size: iconSize, color: fg),
+              if (widget.icon != null && widget.label.isNotEmpty) const SizedBox(width: 6),
+              if (widget.label.isNotEmpty)
                 Flexible(
                   child: Text(
-                    label,
+                    widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontFamily: 'Inter', fontSize: metrics.font, fontWeight: style.weight, color: fg),
                   ),
                 ),
-              if (trailingIcon != null) ...<Widget>[
+              if (widget.trailingIcon != null) ...<Widget>[
                 const SizedBox(width: 6),
-                Icon(trailingIcon, size: iconSize, color: fg),
+                Icon(widget.trailingIcon, size: iconSize, color: fg),
               ],
             ],
           );
 
-    Widget button = Opacity(
-      opacity: fadeWhenDisabled && disabled && !loading ? 0.5 : 1,
-      child: Material(
-        color: style.bg,
-        borderRadius: BorderRadius.circular(metrics.radius),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: disabled ? null : onPressed,
-          highlightColor: style.pressed?.withValues(alpha: 0.6),
-          splashColor: style.pressed?.withValues(alpha: 0.4) ?? const Color(0x00000000),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: metrics.height,
-              minWidth: size == FinButtonSize.icon ? metrics.height : 0,
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: metrics.padding),
-              child: Center(widthFactor: fullWidth ? null : 1, child: content),
+    final bool textOnly = widget.variant == FinButtonVariant.link || widget.variant == FinButtonVariant.documentLink;
+    final bool pressed = _pressed && !disabled;
+    final BorderRadius radius = BorderRadius.circular(metrics.radius);
+    final bool glow = pressed && widget.variant == FinButtonVariant.primary;
+    Widget button = AnimatedOpacity(
+      duration: FinMotion.control,
+      curve: FinMotion.easeOutSoft,
+      // Text-only actions dim while pressed (Web: hover colour change); the rest fade when disabled.
+      opacity: fadeWhenDisabled && disabled && !widget.loading ? 0.5 : (pressed && textOnly ? 0.7 : 1),
+      child: AnimatedScale(
+        duration: FinMotion.control,
+        curve: FinMotion.easeOutSoft,
+        scale: pressed && !textOnly ? 0.97 : 1,
+        child: AnimatedContainer(
+          duration: FinMotion.control,
+          curve: FinMotion.easeOutSoft,
+          decoration: BoxDecoration(
+            color: pressed && style.pressed != null && !textOnly ? Color.lerp(style.bg, style.pressed, 0.5) : style.bg,
+            borderRadius: radius,
+            // Web `hover:shadow-glow-sm`: 0 6px 18px -10px brand-400 / 60 %.
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: t.brand400.withValues(alpha: glow ? 0.6 : 0),
+                offset: const Offset(0, 6),
+                blurRadius: 18,
+                spreadRadius: -10,
+              ),
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: disabled ? null : widget.onPressed,
+              onHighlightChanged: _setPressed,
+              highlightColor: const Color(0x00000000),
+              splashColor: textOnly
+                  ? const Color(0x00000000)
+                  : (style.pressed ?? t.tint).withValues(alpha: style.pressed == null ? 0.06 : 0.35),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: metrics.height,
+                  minWidth: widget.size == FinButtonSize.icon ? metrics.height : 0,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: metrics.padding),
+                  child: Center(
+                    widthFactor: widget.fullWidth ? null : 1,
+                    child: AnimatedSwitcher(duration: FinMotion.fadeIn, child: content),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
-    if (fullWidth) button = SizedBox(width: double.infinity, child: button);
-    if (tooltip != null) button = Tooltip(message: tooltip, child: button);
-    return Semantics(button: true, enabled: !disabled, label: label.isEmpty ? tooltip : null, child: button);
+    if (widget.fullWidth) button = SizedBox(width: double.infinity, child: button);
+    if (widget.tooltip != null) button = Tooltip(message: widget.tooltip, child: button);
+    return Semantics(
+      button: true,
+      enabled: !disabled,
+      label: widget.label.isEmpty ? widget.tooltip : null,
+      child: button,
+    );
   }
 }

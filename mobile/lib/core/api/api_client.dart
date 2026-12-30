@@ -17,6 +17,9 @@ enum SessionEndReason { expired, ended, signedOut }
 /// - SINGLE-FLIGHT refresh: concurrent callers share one in-flight `POST /auth/refresh`. The backend rotates the
 ///   refresh token and treats a replayed old token as theft, so two parallel refreshes would end the session.
 /// - Ends the session on SESSION_ENDED / INVALID_REFRESH_TOKEN / NOT_AUTHENTICATED.
+/// - Declares `X-Client-Type: mobile` on every request only when [AppConfig.sendMobileClientType] is on (Module
+///   01.1). A 404 FEATURE_NOT_AVAILABLE from `/auth/*` (the backend does not accept mobile clients) becomes
+///   [ClientErrorCodes.mobileSignInUnavailable] and never clears the stored sign-in.
 /// - Converts every failure to an [ApiError]. Never logs tokens, request bodies or response bodies.
 class ApiClient {
   ApiClient({
@@ -51,6 +54,33 @@ class ApiClient {
   Stream<void> get passwordChangeRequired => _passwordChangeRequired.stream;
 
   TokenStore get tokenStore => _tokens;
+
+  /// Module 01.1 client type header and the only value this app sends.
+  static const String clientTypeHeader = 'X-Client-Type';
+  static const String mobileClientType = 'mobile';
+
+  /// Headers every request carries in addition to the Dio defaults.
+  Map<String, Object> _baseHeaders() => <String, Object>{
+    if (_config.sendMobileClientType) clientTypeHeader: mobileClientType,
+  };
+
+  /// FEATURE_NOT_AVAILABLE on an `/auth/*` call means "this backend does not accept mobile clients" (Module 01.1
+  /// §4), not a missing feature of the account: give it its own code so the UI can explain it.
+  static ApiError _forAuthEndpoint(ApiError error) {
+    if (error.code != 'FEATURE_NOT_AVAILABLE') return error;
+    return ApiError(
+      status: error.status,
+      code: ClientErrorCodes.mobileSignInUnavailable,
+      message: 'Sign-in from the mobile app is not available on this server.',
+      requestId: error.requestId,
+    );
+  }
+
+  static const ApiError _unexpectedResponse = ApiError(
+    status: null,
+    code: ClientErrorCodes.unexpected,
+    message: 'The server returned an unexpected response.',
+  );
 
   static Dio _createDio(AppConfig config) {
     return Dio(
@@ -89,6 +119,7 @@ class ApiClient {
       final Response<dynamic> response = await _refreshDio.post<dynamic>(
         '/auth/refresh',
         data: <String, String>{'refresh_token': current.refreshToken},
+        options: Options(headers: _baseHeaders()),
       );
       // The user may have signed out while the refresh was in flight: never resurrect the session.
       final Tokens? latest = _tokens.current;
@@ -96,11 +127,20 @@ class ApiClient {
         throw const ApiError(status: 401, code: 'NOT_AUTHENTICATED', message: 'Please sign in to continue.');
       }
       if (latest.refreshToken != current.refreshToken) return latest;
-      final Tokens tokens = Tokens.fromPair(Map<String, dynamic>.from(response.data as Map), _now());
+      final Object? body = response.data;
+      // A body without a usable pair (for example `refresh_token: null`) is an unexpected response: nothing is
+      // saved, the stored sign-in is left as it is, and the next request tries again.
+      if (body is! Map) throw _unexpectedResponse;
+      final Tokens tokens;
+      try {
+        tokens = Tokens.fromPair(Map<String, dynamic>.from(body), _now());
+      } on FormatException {
+        throw _unexpectedResponse;
+      }
       await _tokens.save(tokens);
       return tokens;
     } on Object catch (error) {
-      final ApiError apiError = ApiError.from(error);
+      final ApiError apiError = _forAuthEndpoint(ApiError.from(error));
       if (apiError.status == 401) await endSession(SessionEndReason.expired);
       throw apiError;
     }
@@ -133,7 +173,7 @@ class ApiClient {
     required bool retried,
   }) async {
     String? sentAccessToken;
-    final Map<String, Object> headers = <String, Object>{};
+    final Map<String, Object> headers = _baseHeaders();
     if (auth) {
       Tokens? tokens = _tokens.current;
       if (tokens != null &&
@@ -156,7 +196,8 @@ class ApiClient {
       );
       return response.data;
     } on Object catch (error) {
-      final ApiError apiError = ApiError.from(error);
+      ApiError apiError = ApiError.from(error);
+      if (path.startsWith('/auth/')) apiError = _forAuthEndpoint(apiError);
       if (auth) {
         if (apiError.code == 'TOKEN_EXPIRED' && !retried) {
           final Tokens? current = _tokens.current;

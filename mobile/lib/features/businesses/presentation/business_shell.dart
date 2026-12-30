@@ -14,6 +14,7 @@ import '../../../core/widgets/fin_button.dart';
 import '../../../core/widgets/fin_context.dart';
 import '../../../core/widgets/fin_feedback.dart';
 import '../../../core/widgets/fin_page.dart';
+import '../../auth/presentation/sign_out_button.dart';
 import '../data/business_repository.dart';
 import '../domain/business.dart';
 
@@ -63,9 +64,17 @@ class BusinessShell extends ConsumerWidget {
       if (query.hasError) {
         final ApiError error = ApiError.from(query.error!);
         if (error.status == 404) return const _BusinessNotFound();
+        // ONE ACCOUNT = ONE SHOP: there is no other shop to go to, so Sign out is offered next to Retry.
         return FinPage(
           title: tr('app.name'),
-          body: LoadFailedState(error: error, onRetry: () => ref.invalidate(businessProvider(businessId))),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              LoadFailedState(error: error, onRetry: () => ref.invalidate(businessProvider(businessId))),
+              const SizedBox(height: 12),
+              const SignOutButton(variant: FinButtonVariant.ghost),
+            ],
+          ),
         );
       }
       return FinPage(
@@ -144,7 +153,16 @@ class _BusinessNotFound extends ConsumerWidget {
         icon: Icons.store_mall_directory_outlined,
         title: tr('state.businessNotFound.title'),
         description: tr('state.businessNotFound.description'),
-        action: FinButton(label: tr('state.notFound.action'), onPressed: () => context.go(Paths.home)),
+        // "Go home" opens the account's one shop again (ONE ACCOUNT = ONE SHOP), so Sign out is the way out.
+        action: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            FinButton(label: tr('state.notFound.action'), onPressed: () => context.go(Paths.home)),
+            const SignOutButton(variant: FinButtonVariant.ghost),
+          ],
+        ),
       ),
     );
   }

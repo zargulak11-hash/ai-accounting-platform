@@ -166,6 +166,70 @@ void main() {
     expect(adapter.requests.map((SentRequest r) => r.path), <String>['/auth/refresh', '/me']);
   });
 
+  test('past the absolute session end (refresh_token_expires_at): signed out without calling the server', () async {
+    await setup(accessValidFor: Duration.zero);
+    await tokens.save(
+      Tokens(
+        accessToken: 'access-1',
+        accessTokenExpiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+        refreshToken: 'refresh-1',
+        refreshTokenExpiresAt: DateTime.now().subtract(const Duration(seconds: 1)),
+      ),
+    );
+    adapter.routes['GET /me'] = protectedEndpoint('access-1');
+    adapter.routes['POST /auth/refresh'] = (_) => FakeResponse(200, tokenPair(2));
+
+    await expectLater(
+      client.get('/me'),
+      throwsA(isA<ApiError>().having((ApiError e) => e.code, 'code', 'SESSION_ENDED')),
+    );
+    expect(adapter.requests, isEmpty, reason: 'neither the refresh nor the request is sent');
+    expect(tokens.current, isNull);
+    expect(secure.values, isEmpty);
+    await pumpEventQueue();
+    expect(ended, <SessionEndReason>[SessionEndReason.expired]);
+  });
+
+  test('TOKEN_EXPIRED again after the one retry ends the session (no refresh loop)', () async {
+    await setup();
+    adapter.routes['GET /me'] = (_) => apiError(401, 'TOKEN_EXPIRED');
+    adapter.routes['POST /auth/refresh'] = (_) => FakeResponse(200, tokenPair(2));
+
+    await expectLater(client.get('/me'), throwsA(isA<ApiError>()));
+    expect(adapter.count('POST /auth/refresh'), 1);
+    expect(adapter.count('GET /me'), 2);
+    expect(tokens.current, isNull);
+    await pumpEventQueue();
+    expect(ended, <SessionEndReason>[SessionEndReason.ended]);
+  });
+
+  test('a network failure during refresh keeps the session (no forced sign-out while offline)', () async {
+    await setup();
+    adapter.routes['GET /me'] = protectedEndpoint('access-2');
+    // No route for POST /auth/refresh: the fake adapter answers with a connection error.
+
+    await expectLater(
+      client.get('/me'),
+      throwsA(isA<ApiError>().having((ApiError e) => e.code, 'code', ClientErrorCodes.network)),
+    );
+    expect(tokens.current?.refreshToken, 'refresh-1');
+    expect(secure.values[TokenStore.refreshTokenKey], 'refresh-1');
+    await pumpEventQueue();
+    expect(ended, isEmpty);
+  });
+
+  test('a 403 PERMISSION_DENIED or 404 NOT_FOUND neither ends the session nor asks for a password change', () async {
+    await setup();
+    adapter.routes['GET /businesses/x'] = (_) => apiError(404, 'NOT_FOUND');
+    adapter.routes['PATCH /businesses/y'] = (_) => apiError(403, 'PERMISSION_DENIED');
+    await expectLater(client.get('/businesses/x'), throwsA(isA<ApiError>()));
+    await expectLater(client.patch('/businesses/y', data: <String, Object>{}), throwsA(isA<ApiError>()));
+    await pumpEventQueue();
+    expect(ended, isEmpty);
+    expect(passwordSignals, 0);
+    expect(tokens.current, isNotNull);
+  });
+
   group('ApiError.from', () {
     test('parses the envelope, field details, request id and Retry-After', () async {
       await setup();
@@ -250,6 +314,34 @@ void main() {
       expect(AppConfig.resolveApiBaseUrl('http://127.0.0.1:8000/api/v1'), 'http://127.0.0.1:8000/api/v1');
       expect(() => AppConfig.resolveApiBaseUrl('http://api.example.tj/api/v1'), throwsArgumentError);
       expect(() => AppConfig.resolveApiBaseUrl('ftp://x'), throwsArgumentError);
+    });
+
+    test('development builds accept plain http to a private local-network backend (RFC 1918) only', () {
+      expect(AppConfig.resolveApiBaseUrl('http://192.168.100.59:8000/api/v1'), 'http://192.168.100.59:8000/api/v1');
+      expect(AppConfig.resolveApiBaseUrl('http://10.1.2.3:8000/api/v1/'), 'http://10.1.2.3:8000/api/v1');
+      expect(AppConfig.resolveApiBaseUrl('http://172.20.0.5/api/v1'), 'http://172.20.0.5/api/v1');
+      for (final String other in <String>[
+        'http://172.32.0.5:8000/api/v1', // outside 172.16–31
+        'http://192.169.1.1:8000/api/v1',
+        'http://8.8.8.8:8000/api/v1',
+        'http://192.168.100.59.example.tj/api/v1', // a public name that only starts like a private address
+      ]) {
+        expect(() => AppConfig.resolveApiBaseUrl(other), throwsArgumentError, reason: other);
+      }
+      expect(
+        () => AppConfig.resolveApiBaseUrl('http://192.168.100.59:8000/api/v1', release: true),
+        throwsArgumentError,
+      );
+    });
+
+    test('release builds need an explicit https address (no development default, no local http)', () {
+      expect(
+        AppConfig.resolveApiBaseUrl('https://api.example.tj/api/v1', release: true),
+        'https://api.example.tj/api/v1',
+      );
+      expect(() => AppConfig.resolveApiBaseUrl('', release: true), throwsArgumentError);
+      expect(() => AppConfig.resolveApiBaseUrl('http://10.0.2.2:8000/api/v1', release: true), throwsArgumentError);
+      expect(() => AppConfig.resolveApiBaseUrl('http://localhost:8000/api/v1', release: true), throwsArgumentError);
     });
   });
 }

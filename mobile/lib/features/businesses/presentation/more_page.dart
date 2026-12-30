@@ -6,6 +6,7 @@ import '../../../app/paths.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/localization/language_controller.dart';
 import '../../../core/localization/translator.dart';
+import '../../../core/theme/fin_theme_id.dart';
 import '../../../core/theme/fin_tokens.dart';
 import '../../../core/widgets/fin_button.dart';
 import '../../../core/widgets/fin_context.dart';
@@ -15,8 +16,9 @@ import '../../auth/presentation/sign_out_button.dart';
 import '../domain/business.dart';
 import 'business_shell.dart';
 
-/// "More": the rest of the Web sidebar — business profile and settings, then My businesses, My account,
-/// appearance/language and sign out. No Staff entry (out of scope until PR-01 is resolved).
+/// "More": business profile and settings, then My account, appearance/language and sign out. No Staff entry
+/// (out of scope until PR-01 is resolved) and no "My businesses": ONE ACCOUNT = ONE SHOP, so there is no shop
+/// list, switcher or "add another shop" here.
 class MorePage extends ConsumerWidget {
   const MorePage({super.key});
 
@@ -50,16 +52,16 @@ class MorePage extends ConsumerWidget {
             title: name ?? tr('mobile.more.personal'),
             children: <Widget>[
               _Tile(
-                icon: Icons.storefront_outlined,
-                label: tr('nav.businesses'),
-                onTap: () => context.go(Paths.businesses),
-              ),
-              _Tile(
                 icon: Icons.person_outline_rounded,
                 label: tr('nav.account'),
                 onTap: () => context.push(Paths.account),
               ),
-              _Tile(icon: Icons.palette_outlined, label: tr('theme.title'), onTap: () => showPreferencesSheet(context)),
+              // Theme switch hidden: the sheet offers only the language.
+              _Tile(
+                icon: FinThemeId.switcherEnabled ? Icons.palette_outlined : Icons.translate_rounded,
+                label: tr(FinThemeId.switcherEnabled ? 'theme.title' : 'language.label'),
+                onTap: () => showPreferencesSheet(context),
+              ),
             ],
           ),
           const SizedBox(height: 22),

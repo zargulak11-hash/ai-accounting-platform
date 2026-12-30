@@ -14,14 +14,15 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('themes', () {
-    test('four themes with the Web ids; Emerald is the default', () {
+    test('five themes with the Web ids; Violet is the default, Emerald an alternative', () {
       expect(FinThemeId.values.map((FinThemeId t) => t.id), <String>[
+        'violet',
         'emerald',
         'champagne',
         'emerald-champagne',
         'notebook',
       ]);
-      expect(FinThemeId.defaultTheme, FinThemeId.emerald);
+      expect(FinThemeId.defaultTheme, FinThemeId.violet);
       expect(FinThemeId.tryParse('notebook'), FinThemeId.notebook);
       expect(FinThemeId.tryParse('purple'), isNull);
     });
@@ -39,7 +40,8 @@ void main() {
       });
     }
 
-    test('Emerald is dark, the other three are light (as on the Web)', () {
+    test('Violet (dark violet) and Emerald are dark, the other three are light (as on the Web)', () {
+      expect(finTokensFor(FinThemeId.violet).brightness, Brightness.dark);
       expect(finTokensFor(FinThemeId.emerald).brightness, Brightness.dark);
       for (final FinThemeId id in <FinThemeId>[
         FinThemeId.champagne,
@@ -50,9 +52,25 @@ void main() {
       }
     });
 
+    test('Violet is the dark violet / white set (Web :root[data-theme="violet"])', () {
+      final FinTokens v = finTokensFor(FinThemeId.violet);
+      expect(v.c(FinColor.brand400), const Color(0xFF6D4AFF)); // primary violet
+      expect(v.c(FinColor.fg), const Color(0xFFF5F3FF)); // white text
+      expect(v.c(FinColor.sidebar), const Color(0xFF0A0822)); // deep navy-violet sidebar
+      expect(v.c(FinColor.surface), const Color(0xFF181545)); // dark violet cards
+      expect(v.c(FinColor.gold600), const Color(0xFF3B82F6)); // blue accent
+      expect(themeChromeColor(FinThemeId.violet), const Color(0xFF0A0822));
+    });
+
+    test('the theme switch is hidden: the app always shows Violet', () {
+      expect(FinThemeId.switcherEnabled, isFalse);
+      expect(FinThemeId.defaultTheme, FinThemeId.violet);
+    });
+
     test('only Mathematics Notebook has the squared-paper grid', () {
       expect(finTokensFor(FinThemeId.notebook).pageGrid, isNotNull);
       expect(finTokensFor(FinThemeId.emerald).pageGrid, isNull);
+      expect(finTokensFor(FinThemeId.violet).pageGrid, isNull);
     });
 
     test('cyrb53 gives exactly the Web (JavaScript) hash, so per-user keys match', () {
@@ -79,8 +97,8 @@ void main() {
   });
 
   group('localization', () {
-    test('tg, ru and en have exactly the same keys as the Web catalogs (487)', () {
-      expect(kMessagesEn.length, 487);
+    test('tg, ru and en have exactly the same keys as the Web catalogs (489)', () {
+      expect(kMessagesEn.length, 489);
       expect(kMessagesRu.keys.toSet(), kMessagesEn.keys.toSet());
       expect(kMessagesTg.keys.toSet(), kMessagesEn.keys.toSet());
     });

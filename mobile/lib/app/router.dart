@@ -11,13 +11,13 @@ import '../features/auth/presentation/register_page.dart';
 import '../features/auth/presentation/set_password_page.dart';
 import '../features/auth/presentation/splash_page.dart';
 import '../features/businesses/domain/business_payloads.dart';
-import '../features/businesses/presentation/business_list_page.dart';
 import '../features/businesses/presentation/business_shell.dart';
 import '../features/businesses/presentation/create_business_page.dart';
 import '../features/businesses/presentation/more_page.dart';
 import '../features/businesses/presentation/overview_page.dart';
 import '../features/businesses/presentation/profile_page.dart';
 import '../features/businesses/presentation/settings_page.dart';
+import '../features/businesses/presentation/shop_access_blocked_page.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/products/presentation/product_detail_page.dart';
 import '../features/products/presentation/product_form_page.dart';
@@ -36,10 +36,52 @@ class _RouterRefresh extends ChangeNotifier {
       if ((before == null) != (after == null) ||
           before?.mustChangePassword != after?.mustChangePassword ||
           before?.id != after?.id ||
+          (before != null && after != null && _membershipsKey(before) != _membershipsKey(after)) ||
           (after == null && next.hasError)) {
         notifyListeners();
       }
     });
+  }
+}
+
+/// Everything of the memberships that the single-shop guard looks at.
+String _membershipsKey(Me me) =>
+    me.businesses.map((Membership m) => '${m.businessId}:${m.status}:${m.businessStatus}').join(',');
+
+Iterable<MembershipRef> _membershipRefs(Me me) =>
+    me.businesses.map((Membership m) => (businessId: m.businessId, status: m.status, businessStatus: m.businessStatus));
+
+/// Start page under ONE ACCOUNT = ONE SHOP: no membership → create the shop; one membership → that shop (also when
+/// it is deactivated: the restore banner is there); access ended or more than one membership → a blocking page.
+/// Never a shop list and never a silent choice between shops.
+String startPathForMemberships(Iterable<MembershipRef> memberships) {
+  final ({ShopAccess access, String? businessId}) shop = shopAccessFor(memberships);
+  return switch (shop.access) {
+    ShopAccess.none => Paths.newBusiness,
+    ShopAccess.single => Paths.business(shop.businessId!),
+    ShopAccess.accessEnded => Paths.shopAccessEnded,
+    ShopAccess.multiple => Paths.shopAccessMultiple,
+  };
+}
+
+/// Keeps a signed-in account inside what the single-shop rule allows (null = stay). Frontend rule only: the
+/// backend does not enforce one shop per account yet.
+String? singleShopRedirect(String loc, Iterable<MembershipRef> memberships) {
+  final ({ShopAccess access, String? businessId}) shop = shopAccessFor(memberships);
+  final String start = startPathForMemberships(memberships);
+  if (loc == Paths.home) return start;
+  switch (shop.access) {
+    case ShopAccess.none:
+      // Creating the one shop; the personal account page holds no shop data.
+      return loc == Paths.newBusiness || loc == Paths.account ? null : start;
+    case ShopAccess.accessEnded:
+    case ShopAccess.multiple:
+      return loc == start ? null : start;
+    case ShopAccess.single:
+      if (loc == Paths.newBusiness || Paths.isShopAccessPage(loc)) return start;
+      final String? id = Paths.businessIdOf(loc);
+      if (id != null && id.toLowerCase() != shop.businessId!.toLowerCase()) return start;
+      return null;
   }
 }
 
@@ -72,14 +114,7 @@ String? finRedirect(Ref ref, GoRouterState state) {
       if (me.mustChangePassword) return loc == Paths.setPassword ? null : Paths.setPassword;
       if (loc == Paths.setPassword) return Paths.home;
       if (Paths.isGuestOnly(loc) || loc == Paths.splash) return Paths.safeReturnPath(fromParam()) ?? Paths.home;
-      if (loc == Paths.home) {
-        return startPathForMemberships(
-          me.businesses.map(
-            (Membership m) => (businessId: m.businessId, status: m.status, businessStatus: m.businessStatus),
-          ),
-        );
-      }
-      return null;
+      return singleShopRedirect(loc, _membershipRefs(me));
   }
 }
 
@@ -97,10 +132,15 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(path: Paths.setPassword, builder: (_, _) => const SetPasswordPage()),
       // "/" always redirects to the start page; this builder is only a fallback.
       GoRoute(path: Paths.home, builder: (_, _) => const SplashPage()),
+      // ONE ACCOUNT = ONE SHOP: there is no shop list. Creating a shop is allowed only without any membership.
+      GoRoute(path: Paths.newBusiness, builder: (_, _) => const CreateBusinessPage()),
       GoRoute(
-        path: Paths.businesses,
-        builder: (_, _) => const BusinessListPage(),
-        routes: <RouteBase>[GoRoute(path: 'new', builder: (_, _) => const CreateBusinessPage())],
+        path: Paths.shopAccessMultiple,
+        builder: (_, _) => const ShopAccessBlockedPage(reason: ShopBlockReason.multiple),
+      ),
+      GoRoute(
+        path: Paths.shopAccessEnded,
+        builder: (_, _) => const ShopAccessBlockedPage(reason: ShopBlockReason.accessEnded),
       ),
       GoRoute(path: Paths.account, builder: (_, _) => const AccountPage()),
       ShellRoute(

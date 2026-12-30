@@ -51,7 +51,6 @@ class AppHarness {
       'items': <Object>[categoryJson()],
     });
     json('GET /businesses/$businessId/products', page(products ?? <Map<String, Object?>>[productJson()]));
-    json('GET /businesses', page(<Map<String, Object?>>[], pageSize: 12));
   }
 
   Future<void> pump(WidgetTester tester) async {

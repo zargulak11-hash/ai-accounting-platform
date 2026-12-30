@@ -13,6 +13,11 @@ abstract final class ClientErrorCodes {
   static const String network = 'CLIENT_NETWORK_ERROR';
   static const String timeout = 'CLIENT_TIMEOUT';
   static const String unexpected = 'CLIENT_UNEXPECTED_RESPONSE';
+
+  /// The backend answered a sign-in, refresh or sign-out with 404 FEATURE_NOT_AVAILABLE: it does not accept the
+  /// mobile client type that ApiClient declares (Module 01.1, `FINLEDIQ_MOBILE_CLIENTS_ENABLED` off). Mobile-only
+  /// code: the stored sign-in is kept, because the session itself is still valid.
+  static const String mobileSignInUnavailable = 'CLIENT_MOBILE_SIGN_IN_UNAVAILABLE';
 }
 
 /// Backend codes after which the session is over (sign-in screen). Contract §0.

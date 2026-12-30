@@ -1,15 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'fin_brand.dart';
 import 'fin_theme_id.dart';
 import 'fin_tokens.dart';
 
-/// The four token sets, value for value from frontend/src/styles/index.css (Web worktree, read-only source).
+/// The five token sets, value for value from frontend/src/styles/index.css (Web worktree, read-only source).
+/// Violet (the default) is the dark violet / white set (reference dashboard surfaces, violet + white identity).
 /// `#rrggbb` → [_h]; `rgb(r g b / a)` → [_a] (alpha kept as the exact CSS fraction).
 Color _h(int rgb) => Color(0xFF000000 | rgb);
 Color _a(int r, int g, int b, double alpha) => Color.from(alpha: alpha, red: r / 255, green: g / 255, blue: b / 255);
 const Color _transparent = Color(0x00000000);
 
 FinTokens finTokensFor(FinThemeId id) => switch (id) {
+  FinThemeId.violet => violetTokens,
   FinThemeId.emerald => emeraldTokens,
   FinThemeId.champagne => champagneTokens,
   FinThemeId.emeraldChampagne => emeraldChampagneTokens,
@@ -18,6 +21,7 @@ FinTokens finTokensFor(FinThemeId id) => switch (id) {
 
 /// Browser chrome colour and colour scheme per theme (Web THEME_META) → status / navigation bars here.
 Color themeChromeColor(FinThemeId id) => switch (id) {
+  FinThemeId.violet => _h(0x0a0822),
   FinThemeId.emerald => _h(0x07160f),
   FinThemeId.champagne => _h(0xefe4d2),
   FinThemeId.emeraldChampagne => _h(0xf3ede1),
@@ -39,11 +43,126 @@ class ThemePreview {
 }
 
 final Map<FinThemeId, ThemePreview> themePreviews = <FinThemeId, ThemePreview>{
+  FinThemeId.violet: ThemePreview(_h(0x0a0822), _h(0x120f3b), _h(0x1d1953), FinBrand.violet, _h(0x7fb0ff)),
   FinThemeId.emerald: ThemePreview(_h(0x07160f), _h(0x0e251b), _h(0x1c372b), _h(0x5fe3b0), _h(0xf5b84a)),
   FinThemeId.champagne: ThemePreview(_h(0xefe4d2), _h(0xf5efe4), _h(0xfff9f0), _h(0xc9a66b), _h(0x85612a)),
   FinThemeId.emeraldChampagne: ThemePreview(_h(0xf3ede1), _h(0xf6f1e7), _h(0xfffcf6), _h(0x2f6b4f), _h(0xc9a66b)),
   FinThemeId.notebook: ThemePreview(_h(0xfbfcff), _h(0xf8faff), _h(0xffffff), _h(0x101d4b), _h(0xffd93d), _h(0xcbd9f5)),
 };
+
+// ------------------------------------------------------------------------------------------------ 0. Violet (default)
+
+/// `rgb(var(--fq-…-rgb) / a)` → the brand colour with that alpha.
+Color _b(Color brand, double alpha) => brand.withValues(alpha: alpha);
+
+/// Violet (dark), the default: the approved reference dashboard's dark premium surfaces recoloured to the violet +
+/// white identity, value for value from the Web `:root[data-theme="violet"]` block (frontend/src/styles/index.css).
+/// Contrast (WCAG AA, on cards #1b1849): fg ≈ 15:1 · fg-muted ≈ 6.8:1 · fg-subtle ≈ 5.3:1 · white on the #6d4aff
+/// primary ≈ 5.2:1 · violet text #b4a3ff ≈ 7.6:1 · blue accent text #7fb0ff ≈ 7.5:1 · logo "IQ" ≥ 7.2:1.
+final FinTokens violetTokens = FinTokens(
+  id: FinThemeId.violet,
+  brightness: Brightness.dark,
+  colors: <FinColor, Color>{
+    FinColor.sidebar: _h(0x0a0822),
+    FinColor.canvas: _h(0x0c0a2b),
+    FinColor.canvasGlow: _h(0x1b1652),
+    FinColor.canvasMid: _h(0x120f3b),
+    FinColor.surface: _h(0x181545),
+    FinColor.surfaceFrom: _h(0x1b1849),
+    FinColor.surfaceMid: _h(0x1d1953),
+    FinColor.surfaceTo: _h(0x171443),
+    FinColor.surfaceRaised: _h(0x151239),
+    FinColor.surfaceInset: _h(0x110f31),
+    FinColor.surfaceOverlay: _h(0x1c1950),
+    FinColor.surfaceHover: _h(0x221e5a),
+    FinColor.field: _h(0x211d55),
+    FinColor.fieldHover: _h(0x27225f),
+    FinColor.fieldLine: _transparent,
+    FinColor.cream: FinBrand.violet,
+    FinColor.creamHover: FinBrand.violetBright,
+    FinColor.document: _h(0x08061d),
+    FinColor.documentFrom: _h(0x0a0823),
+    FinColor.documentTo: _h(0x07051a),
+    FinColor.documentFg: _h(0xcdc8ee),
+    FinColor.documentMuted: _h(0x9c96cc),
+    FinColor.documentAccent: _h(0xb4a3ff),
+    FinColor.documentDanger: _h(0xfb7185),
+    FinColor.documentLine: _b(FinBrand.white, 0.08),
+    FinColor.documentLink: _h(0xb4a3ff),
+    FinColor.documentLinkHover: _h(0xd6ccff),
+    FinColor.tint: FinBrand.white,
+    FinColor.scrim: _h(0x000000),
+    FinColor.backdrop: _a(5, 4, 22, 0.72),
+    FinColor.selection: _b(FinBrand.violetBright, 0.35),
+    FinColor.focus: _h(0x8b6dff),
+    FinColor.line: _b(FinBrand.white, 0.06),
+    FinColor.lineStrong: _h(0x2d2870),
+    FinColor.navActive: _h(0x1e1a55),
+    FinColor.navActiveLine: _h(0x3b3394),
+    FinColor.navActiveFg: FinBrand.white,
+    FinColor.fg: _h(0xf5f3ff),
+    FinColor.fgNav: _h(0xaca6d8),
+    FinColor.fgMuted: _h(0xa7a1d3),
+    FinColor.fgSubtle: _h(0x918bc6),
+    FinColor.fgTeal: _h(0x8f89c8),
+    FinColor.fgInverse: FinBrand.white,
+    FinColor.fgOnGold: FinBrand.white,
+    FinColor.brand50: FinBrand.surfaceViolet,
+    FinColor.brand100: _h(0xe4dcff),
+    FinColor.brand200: FinBrand.lilacSoft,
+    FinColor.brand300: FinBrand.violetBright,
+    FinColor.brand400: FinBrand.violet,
+    FinColor.brand500: _h(0xb4a3ff),
+    FinColor.brand600: FinBrand.violetDeep,
+    FinColor.brand700: _h(0x4c2fd6),
+    FinColor.brand800: _h(0x2a2470),
+    FinColor.brand900: _h(0x2a2268),
+    FinColor.brand950: _h(0x1e1a55),
+    FinColor.brandPress: FinBrand.violetDeep,
+    FinColor.link: _h(0xb4a3ff),
+    FinColor.linkHover: _h(0xd6ccff),
+    FinColor.brandText: _h(0xb4a3ff),
+    FinColor.gold300: _h(0x9cc3ff),
+    FinColor.gold400: _h(0x7fb0ff),
+    FinColor.gold500: _h(0x5b9bff),
+    FinColor.gold600: FinBrand.blue,
+    FinColor.gold900: _h(0x1d2a66),
+    FinColor.goldFill: FinBrand.blueStrong,
+    FinColor.goldFillHover: FinBrand.blue,
+    FinColor.goldFillPress: _h(0x1d4ed8),
+    FinColor.success: _h(0x4ade80),
+    FinColor.warning: _h(0xfbbf24),
+    FinColor.danger: _h(0xfb7185),
+    FinColor.dangerStrong: _h(0xe11d48),
+    FinColor.dangerHover: _h(0xf43f5e),
+    FinColor.info: _h(0x7fb0ff),
+    FinColor.chartMuted: _h(0x262158),
+    FinColor.chartLegendMuted: _h(0x3c3675),
+    // logo: white "FINLED", the lighter violet → blue "IQ" tint for dark surfaces
+    FinColor.logoWordmark: _h(0xf5f3ff),
+    FinColor.logoIqFrom: FinBrand.logoIqLightFrom,
+    FinColor.logoIqTo: FinBrand.logoIqLightTo,
+  },
+  shadows: <FinElevation, List<FinShadow>>{
+    FinElevation.card: <FinShadow>[
+      FinShadow(0, 1, 0, 0, _a(255, 255, 255, 0.03), inset: true),
+      FinShadow(0, 18, 40, -24, _a(0, 0, 0, 0.7)),
+    ],
+    FinElevation.overlay: <FinShadow>[
+      FinShadow(0, 24, 64, -24, _a(0, 0, 0, 0.85)),
+      FinShadow(0, 0, 0, 1, _a(255, 255, 255, 0.06)),
+    ],
+    FinElevation.document: <FinShadow>[
+      FinShadow(0, 22, 40, -18, _a(0, 0, 0, 0.75)),
+      FinShadow(0, 2, 6, 0, _a(0, 0, 0, 0.4)),
+    ],
+    FinElevation.glow: <FinShadow>[
+      FinShadow(0, 0, 0, 1, _b(FinBrand.violet, 0.4)),
+      FinShadow(0, 10, 28, -12, _b(FinBrand.violet, 0.6)),
+    ],
+    FinElevation.glowSm: <FinShadow>[FinShadow(0, 6, 18, -10, _b(FinBrand.violet, 0.6))],
+  },
+);
 
 // ------------------------------------------------------------------------------------------------ 1. Emerald Green
 
@@ -126,6 +245,10 @@ final FinTokens emeraldTokens = FinTokens(
     FinColor.info: _h(0x79c7d9),
     FinColor.chartMuted: _h(0x25392f),
     FinColor.chartLegendMuted: _h(0x3b4f43),
+    // logo: lighter violet → blue "IQ" for the dark surfaces
+    FinColor.logoWordmark: _h(0xe8f3ec),
+    FinColor.logoIqFrom: FinBrand.logoIqLightFrom,
+    FinColor.logoIqTo: FinBrand.logoIqLightTo,
   },
   shadows: <FinElevation, List<FinShadow>>{
     FinElevation.card: <FinShadow>[
@@ -229,6 +352,10 @@ final FinTokens champagneTokens = FinTokens(
     FinColor.info: _h(0x2e6e84),
     FinColor.chartMuted: _h(0xe6d9c4),
     FinColor.chartLegendMuted: _h(0xd3c2a6),
+    // logo: deeper violet → blue "IQ" so it keeps its weight next to the dark wordmark on cream
+    FinColor.logoWordmark: _h(0x30291f),
+    FinColor.logoIqFrom: FinBrand.logoIqDeepFrom,
+    FinColor.logoIqTo: FinBrand.logoIqDeepTo,
   },
   shadows: <FinElevation, List<FinShadow>>{
     FinElevation.card: <FinShadow>[
@@ -333,6 +460,10 @@ final FinTokens emeraldChampagneTokens = FinTokens(
     FinColor.info: _h(0x2e6e84),
     FinColor.chartMuted: _h(0xe3e9df),
     FinColor.chartLegendMuted: _h(0xc9d3c6),
+    // logo: deeper violet → blue "IQ" so it keeps its weight next to the dark wordmark on cream
+    FinColor.logoWordmark: _h(0x1f2b25),
+    FinColor.logoIqFrom: FinBrand.logoIqDeepFrom,
+    FinColor.logoIqTo: FinBrand.logoIqDeepTo,
   },
   shadows: <FinElevation, List<FinShadow>>{
     FinElevation.card: <FinShadow>[
@@ -455,6 +586,10 @@ final FinTokens notebookTokens = FinTokens(
     FinColor.info: _h(0x2350c8),
     FinColor.chartMuted: _h(0xe3e9f8),
     FinColor.chartLegendMuted: _h(0xc6d2ec),
+    // logo: the artwork's original violet → blue "IQ" (white / pale surfaces)
+    FinColor.logoWordmark: _h(0x101d4b),
+    FinColor.logoIqFrom: FinBrand.logoIqFrom,
+    FinColor.logoIqTo: FinBrand.logoIqTo,
   },
   shadows: <FinElevation, List<FinShadow>>{
     FinElevation.card: <FinShadow>[

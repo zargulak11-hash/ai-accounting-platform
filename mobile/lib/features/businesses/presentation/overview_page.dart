@@ -273,6 +273,8 @@ class _ContactsCard extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 15, 20, 20),
             child: Column(
+              // Full-width rows, label left / value right (Web ContactsCard).
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 for (final (String label, String? value) in rows) ...<Widget>[
                   DetailRow(label: label, value: value, emptyText: tr('overview.contacts.notSet')),

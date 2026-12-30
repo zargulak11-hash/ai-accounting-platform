@@ -99,43 +99,6 @@ class Business {
   bool canChange(String permission) => isActive && can(permission);
 }
 
-/// Item of `GET /businesses`.
-class BusinessSummary {
-  const BusinessSummary({
-    required this.id,
-    required this.name,
-    required this.city,
-    required this.logoUrl,
-    required this.baseCurrency,
-    required this.status,
-    required this.myRole,
-    required this.createdAt,
-    required this.updatedAt,
-  });
-
-  factory BusinessSummary.fromJson(Json json) => BusinessSummary(
-    id: reqString(json, 'id'),
-    name: reqString(json, 'name'),
-    city: optString(json, 'city'),
-    logoUrl: optString(json, 'logo_url'),
-    baseCurrency: reqString(json, 'base_currency'),
-    status: reqString(json, 'status'),
-    myRole: reqString(json, 'my_role'),
-    createdAt: reqString(json, 'created_at'),
-    updatedAt: reqString(json, 'updated_at'),
-  );
-
-  final String id;
-  final String name;
-  final String? city;
-  final String? logoUrl;
-  final String baseCurrency;
-  final String status;
-  final String myRole;
-  final String createdAt;
-  final String updatedAt;
-}
-
 /// `BusinessSettingsResponse` — has its OWN `version`, separate from the business.
 class BusinessSettings {
   const BusinessSettings({
@@ -165,41 +128,4 @@ class BusinessSettings {
   final String dateFormat;
   final int version;
   final String updatedAt;
-}
-
-/// `GET /businesses` query (contract §3.2).
-class BusinessListQuery {
-  const BusinessListQuery({
-    this.page = 1,
-    this.pageSize = 12,
-    this.q = '',
-    this.status = 'active',
-    this.sort = '-created_at',
-  });
-
-  final int page;
-  final int pageSize;
-  final String q;
-  final String status;
-  final String sort;
-
-  Map<String, Object?> toQuery() => <String, Object?>{
-    'page': page,
-    'page_size': pageSize,
-    'status': status,
-    'sort': sort,
-    if (q.isNotEmpty) 'q': q,
-  };
-
-  @override
-  bool operator ==(Object other) =>
-      other is BusinessListQuery &&
-      other.page == page &&
-      other.pageSize == pageSize &&
-      other.q == q &&
-      other.status == status &&
-      other.sort == sort;
-
-  @override
-  int get hashCode => Object.hash(page, pageSize, q, status, sort);
 }

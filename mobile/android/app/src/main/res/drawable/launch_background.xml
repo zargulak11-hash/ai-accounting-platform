@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Launch screen before Flutter's first frame (Android 11 and older): the deep violet-navy splash colour with the
+     transparent FINLEDIQ logo symbol (launch_logo, 120 dp wide) centred, exactly as the first frame of the Flutter
+     BrandSplash draws it. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+    <item android:drawable="@color/finlediq_splash" />
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/launch_logo" android:filter="true" />
+    </item>
 </layer-list>

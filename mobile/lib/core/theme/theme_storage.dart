@@ -6,7 +6,7 @@ import 'fin_theme_id.dart';
 ///  - per signed-in user, under a key derived from a one-way hash of the user id, so one person's choice never
 ///    changes another person's appearance on a shared device;
 ///  - the last appearance shown on this device, used before sign-in and to paint the first frame.
-/// The default (Emerald) is never stored explicitly.
+/// The default (Violet) is never stored explicitly.
 const String deviceThemeKey = 'finlediq.theme';
 const String _userThemeKeyPrefix = 'finlediq.theme.u.';
 
