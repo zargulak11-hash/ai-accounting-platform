@@ -40,10 +40,10 @@ void main() {
       });
     }
 
-    test('Violet (dark violet) and Emerald are dark, the other three are light (as on the Web)', () {
-      expect(finTokensFor(FinThemeId.violet).brightness, Brightness.dark);
+    test('Emerald is dark, the other four are light (as on the Web)', () {
       expect(finTokensFor(FinThemeId.emerald).brightness, Brightness.dark);
       for (final FinThemeId id in <FinThemeId>[
+        FinThemeId.violet,
         FinThemeId.champagne,
         FinThemeId.emeraldChampagne,
         FinThemeId.notebook,
@@ -52,19 +52,14 @@ void main() {
       }
     });
 
-    test('Violet is the dark violet / white set (Web :root[data-theme="violet"])', () {
+    test('Violet uses the public website palette (Web --fq-* tokens)', () {
       final FinTokens v = finTokensFor(FinThemeId.violet);
       expect(v.c(FinColor.brand400), const Color(0xFF6D4AFF)); // primary violet
-      expect(v.c(FinColor.fg), const Color(0xFFF5F3FF)); // white text
-      expect(v.c(FinColor.sidebar), const Color(0xFF0A0822)); // deep navy-violet sidebar
-      expect(v.c(FinColor.surface), const Color(0xFF181545)); // dark violet cards
+      expect(v.c(FinColor.fg), const Color(0xFF0F1638)); // primary text
+      expect(v.c(FinColor.surfaceInset), const Color(0xFFF1EDFF)); // light violet surface
       expect(v.c(FinColor.gold600), const Color(0xFF3B82F6)); // blue accent
-      expect(themeChromeColor(FinThemeId.violet), const Color(0xFF0A0822));
-    });
-
-    test('the theme switch is hidden: the app always shows Violet', () {
-      expect(FinThemeId.switcherEnabled, isFalse);
-      expect(FinThemeId.defaultTheme, FinThemeId.violet);
+      expect(v.c(FinColor.surface), const Color(0xFFFFFFFF)); // white cards
+      expect(themeChromeColor(FinThemeId.violet), const Color(0xFFF5F2FF));
     });
 
     test('only Mathematics Notebook has the squared-paper grid', () {

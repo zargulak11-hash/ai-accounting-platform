@@ -14,10 +14,9 @@ enum FinThemeId {
 
   static const FinThemeId defaultTheme = FinThemeId.violet;
 
-  /// The theme switch is hidden (same as the Web THEME_SWITCHER_ENABLED): the app always shows [defaultTheme]
-  /// (dark violet / white), whatever was saved before. The other token sets and the selector stay in the code;
-  /// set this to true to offer them again.
-  static const bool switcherEnabled = false;
+  /// The theme switch (same as the Web THEME_SWITCHER_ENABLED): true offers all five appearances (Violet + White
+  /// default) and keeps the choice on this device; false would pin the app to [defaultTheme] and hide the picker.
+  static const bool switcherEnabled = true;
 
   static FinThemeId? tryParse(String? value) {
     for (final FinThemeId theme in values) {

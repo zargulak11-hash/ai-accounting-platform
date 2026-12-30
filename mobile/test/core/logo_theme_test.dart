@@ -38,8 +38,8 @@ void main() {
       expect(FinLogo.wordmarkStops, <double>[0, 0.745, 0.76, 1]);
     });
 
-    test('Notebook keeps the artwork\'s original violet → blue IQ', () {
-      for (final FinThemeId id in <FinThemeId>[FinThemeId.notebook]) {
+    test('Violet and Notebook keep the artwork\'s original violet → blue IQ', () {
+      for (final FinThemeId id in <FinThemeId>[FinThemeId.violet, FinThemeId.notebook]) {
         final FinTokens t = finTokensFor(id);
         expect(t.c(FinColor.logoIqFrom), FinLogo.iqFrom, reason: id.id);
         expect(t.c(FinColor.logoIqTo), FinLogo.iqTo, reason: id.id);
@@ -48,12 +48,10 @@ void main() {
       expect(FinLogo.iqTo, const Color(0xFF2F7BF5));
     });
 
-    test('dark Violet and Emerald get a lighter IQ, the warm cream themes a deeper one (same hues, Web values)', () {
-      for (final FinThemeId id in <FinThemeId>[FinThemeId.violet, FinThemeId.emerald]) {
-        final FinTokens dark = finTokensFor(id);
-        expect(dark.c(FinColor.logoIqFrom), const Color(0xFFA78BFA), reason: id.id);
-        expect(dark.c(FinColor.logoIqTo), const Color(0xFF60A5FA), reason: id.id);
-      }
+    test('Emerald gets a lighter IQ, the warm cream themes a deeper one (same hues, Web values)', () {
+      final FinTokens emerald = finTokensFor(FinThemeId.emerald);
+      expect(emerald.c(FinColor.logoIqFrom), const Color(0xFFA78BFA));
+      expect(emerald.c(FinColor.logoIqTo), const Color(0xFF60A5FA));
       for (final FinThemeId id in <FinThemeId>[FinThemeId.champagne, FinThemeId.emeraldChampagne]) {
         final FinTokens t = finTokensFor(id);
         expect(t.c(FinColor.logoIqFrom), const Color(0xFF7432E0), reason: id.id);

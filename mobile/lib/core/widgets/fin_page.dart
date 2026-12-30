@@ -249,6 +249,9 @@ class _ThemeOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final FinTokens t = context.tokens;
     final ThemePreview p = themePreviews[theme]!;
+    // The selected row sits on the nav-active fill, so its text follows the nav-active foreground
+    // (a dark fill in Emerald + Champagne would otherwise swallow the dark body text).
+    final Color onActive = t.c(FinColor.navActiveFg);
     return Semantics(
       selected: selected,
       button: true,
@@ -272,12 +275,15 @@ class _ThemeOption extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(title, style: FinText.s13(t.fg, FontWeight.w700)),
-                      Text(description, style: FinText.s12(t.fgMuted, FontWeight.w400)),
+                      Text(title, style: FinText.s13(selected ? onActive : t.fg, FontWeight.w700)),
+                      Text(
+                        description,
+                        style: FinText.s12(selected ? onActive.withValues(alpha: 0.78) : t.fgMuted, FontWeight.w400),
+                      ),
                     ],
                   ),
                 ),
-                if (selected) Icon(Icons.check_rounded, color: t.brand500, size: 20),
+                if (selected) Icon(Icons.check_rounded, color: onActive, size: 20),
               ],
             ),
           ),
