@@ -21,8 +21,21 @@ function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function ThemeProvider({ children, initialTheme }: { children: ReactNode; initialTheme?: Theme }) {
-  const [theme, setThemeState] = useState<Theme>(() => initialTheme ?? readStoredTheme() ?? DEFAULT_THEME);
+/**
+ * `pinnedTheme`: always show this theme and ignore saved choices (the app passes it while the theme switch is hidden,
+ * see THEME_SWITCHER_ENABLED). Nothing is read from or written to storage for it.
+ */
+export function ThemeProvider({
+  children,
+  initialTheme,
+  pinnedTheme,
+}: {
+  children: ReactNode;
+  initialTheme?: Theme;
+  pinnedTheme?: Theme;
+}) {
+  const [storedTheme, setThemeState] = useState<Theme>(() => initialTheme ?? readStoredTheme() ?? DEFAULT_THEME);
+  const theme = pinnedTheme ?? storedTheme;
   const userKey = useRef<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
 

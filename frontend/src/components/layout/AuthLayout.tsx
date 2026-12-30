@@ -2,6 +2,7 @@ import { KeyRound, ShieldCheck, Store } from "lucide-react";
 import { Outlet } from "react-router";
 
 import { useI18n } from "@/lib/i18n/context";
+import { THEME_SWITCHER_ENABLED } from "@/lib/theme/theme";
 
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
@@ -50,7 +51,7 @@ export function AuthLayout() {
           </span>
           <div className="flex items-center gap-2 sm:gap-4">
             <LanguageSwitcher className="w-[124px] sm:w-[210px]" />
-            <ThemeToggle />
+            {THEME_SWITCHER_ENABLED ? <ThemeToggle /> : null}
           </div>
         </header>
         <main id="main" className="flex flex-1 items-center justify-center py-10">

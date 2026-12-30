@@ -5,19 +5,23 @@
  * Keep the key, ids and colours in sync with src/lib/theme/theme.ts. Default (nothing saved): Violet.
  */
 (function () {
+  // Theme switch hidden (src/lib/theme/theme.ts THEME_SWITCHER_ENABLED): always Violet, ignoring saved choices.
+  var switcherEnabled = false;
   var meta = {
-    violet: { color: "#f5f2ff", scheme: "light" },
+    violet: { color: "#0a0822", scheme: "dark" },
     emerald: { color: "#07160f", scheme: "dark" },
     champagne: { color: "#efe4d2", scheme: "light" },
     "emerald-champagne": { color: "#f3ede1", scheme: "light" },
     notebook: { color: "#f8faff", scheme: "light" },
   };
   var theme = "violet";
-  try {
-    var saved = window.localStorage.getItem("finlediq.theme");
-    if (saved && Object.prototype.hasOwnProperty.call(meta, saved)) theme = saved;
-  } catch (error) {
-    // Storage blocked: keep the default.
+  if (switcherEnabled) {
+    try {
+      var saved = window.localStorage.getItem("finlediq.theme");
+      if (saved && Object.prototype.hasOwnProperty.call(meta, saved)) theme = saved;
+    } catch (error) {
+      // Storage blocked: keep the default.
+    }
   }
   var root = document.documentElement;
   root.setAttribute("data-theme", theme);

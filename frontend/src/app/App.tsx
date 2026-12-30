@@ -4,6 +4,7 @@ import { RouterProvider } from "react-router";
 
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { I18nProvider } from "@/lib/i18n/I18nProvider";
+import { DEFAULT_THEME, THEME_SWITCHER_ENABLED } from "@/lib/theme/theme";
 import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 
 import { createQueryClient } from "./query-client";
@@ -15,7 +16,7 @@ export function App() {
 
   return (
     <I18nProvider>
-      <ThemeProvider>
+      <ThemeProvider pinnedTheme={THEME_SWITCHER_ENABLED ? undefined : DEFAULT_THEME}>
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <RouterProvider router={router} />

@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 
+import { THEME_SWITCHER_ENABLED } from "@/lib/theme/theme";
+
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 
 /**
  * Reference header: "Шоми хуш, Зарина" (30 px extra-bold, 38 px line) with a 12 px teal subtitle;
  * on the right, 7 px lower, the 210 px field (search in the reference → language selector here)
- * followed by the theme switch (Emerald Green ↔ Champagne Gold) and the page's primary action.
+ * followed by the page's primary action (and the theme switch, while THEME_SWITCHER_ENABLED).
  */
 export function PageHeader({
   title,
@@ -33,7 +35,7 @@ export function PageHeader({
       <div className="flex shrink-0 flex-wrap items-center gap-4 md:pt-[7px]">
         <div className="flex w-full items-center gap-4 sm:w-auto">
           {tools ?? <LanguageSwitcher className="min-w-0 flex-1 sm:flex-none" />}
-          <ThemeToggle />
+          {THEME_SWITCHER_ENABLED ? <ThemeToggle /> : null}
         </div>
         {actions}
       </div>

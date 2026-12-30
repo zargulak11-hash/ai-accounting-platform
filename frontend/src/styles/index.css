@@ -7,8 +7,8 @@
  * FINLEDIQ has five official appearances of the same brand, switched by `data-theme` on <html>
  * (src/lib/theme/theme.ts, public/theme-init.js):
  *
- *   0. Violet — default (light): violet / white, the identity of the public website. `:root[data-theme="violet"]`
- *      below, built from the shared brand palette (--fq-*).
+ *   0. Violet — default (dark): the reference dashboard surfaces in violet / white. `:root[data-theme="violet"]`
+ *      below. (The public website keeps its own fixed light palette, --fq-*.)
  *   1. Emerald Green  — alternative. The @theme block below (the base token values): Dark Premium Emerald, every value sampled from the
  *      approved reference (frontend/design-reference/, 763×517 capture of a 1272 px desktop — sizes are
  *      reference px × 5/3).
@@ -254,122 +254,125 @@
 }
 
 /*
- * Theme 0 — Violet (light): the default FINLEDIQ appearance, the same violet / white identity as the public
- * website. Every value comes from the shared brand palette above (--fq-*), so the app and the website use one
- * source. It also applies when <html> has no data-theme yet (before theme-init.js runs).
+ * Theme 0 — Violet (dark): the default FINLEDIQ appearance. The approved reference dashboard's dark premium
+ * surfaces (frontend/design-reference/), recoloured to the violet + white identity: deep navy-violet sidebar,
+ * canvas and cards, white type, violet primary actions and lilac / blue accents (the logo's own violet → blue).
+ * Layout, type, radius and motion are the shared reference values; only colour and elevation change.
+ * It also applies when <html> has no data-theme yet (before theme-init.js runs).
  *
- * Contrast (WCAG AA, on white cards): fg #0f1638 ≈ 17:1 · fg-muted #4a5278 ≈ 7.6:1 · fg-subtle #555d82 ≈ 6.4:1 ·
- * white on the #6d4aff primary ≈ 5.2:1 · links / brand text #5b3df5 ≈ 6.1:1 (≈ 5.3:1 on #f1edff pills) ·
- * blue accent text #2563eb ≈ 5.2:1, white on it ≈ 5.2:1 · success #0b7a50 ≈ 5.4:1 · warning #a15c00 ≈ 5.2:1 ·
- * danger #be123c ≈ 6.2:1.
+ * Contrast (WCAG AA, on cards #1b1849): fg #f5f3ff ≈ 15:1 · fg-muted ≈ 6.8:1 · fg-subtle ≈ 5.3:1 ·
+ * white on the #6d4aff primary ≈ 5.2:1 · violet text #b4a3ff ≈ 7.6:1 (≈ 6.3:1 on violet pills) ·
+ * blue accent text #7fb0ff ≈ 7.5:1, white on the #2563eb accent fill ≈ 5.2:1 · success ≈ 9.5:1 ·
+ * danger ≈ 6.1:1 · document-card text ≥ 7:1 · logo "IQ" (light pair) ≥ 7.2:1 on the sidebar.
  */
 @layer base {
   :root[data-theme="violet"],
   :root:not([data-theme]) {
-    color-scheme: light;
+    color-scheme: dark;
 
-    /* surfaces: white cards on a soft violet canvas */
-    --color-sidebar: var(--fq-white);
-    --color-canvas: var(--fq-canvas-soft);
-    --color-canvas-glow: var(--fq-surface-violet);
-    --color-canvas-mid: var(--fq-surface-soft);
-    --color-surface: var(--fq-white);
-    --color-surface-from: var(--fq-white);
-    --color-surface-mid: var(--fq-white);
-    --color-surface-to: var(--fq-canvas);
-    --color-surface-raised: var(--fq-surface-soft); /* list rows */
-    --color-surface-inset: var(--fq-surface-violet); /* light-violet panels */
-    --color-surface-overlay: var(--fq-white);
-    --color-surface-hover: var(--fq-surface-violet);
-    --color-field: var(--fq-white);
-    --color-field-hover: var(--fq-canvas);
-    --color-field-line: var(--fq-line-strong);
-    --color-cream: var(--fq-violet); /* document card main action: violet */
-    --color-cream-hover: var(--fq-violet-deep);
+    /* surfaces: deep navy-violet, lighter at the top of the canvas (reference structure) */
+    --color-sidebar: #0a0822;
+    --color-canvas: #0c0a2b;
+    --color-canvas-glow: #1b1652;
+    --color-canvas-mid: #120f3b;
+    --color-surface: #181545;
+    --color-surface-from: #1b1849;
+    --color-surface-mid: #1d1953;
+    --color-surface-to: #171443;
+    --color-surface-raised: #151239; /* list rows */
+    --color-surface-inset: #110f31; /* inset bars / panels inside cards */
+    --color-surface-overlay: #1c1950;
+    --color-surface-hover: #221e5a;
+    --color-field: #211d55;
+    --color-field-hover: #27225f;
+    --color-field-line: transparent;
+    --color-cream: var(--fq-violet); /* document card main action: violet with white text */
+    --color-cream-hover: var(--fq-violet-bright);
 
-    /* document card: white sheet, ink text */
-    --color-document: var(--fq-white);
-    --color-document-from: var(--fq-white);
-    --color-document-to: var(--fq-surface-soft);
-    --color-document-fg: var(--fq-ink);
-    --color-document-muted: var(--fq-text-2);
-    --color-document-accent: var(--fq-violet-deep);
-    --color-document-danger: var(--fq-danger-text);
-    --color-document-line: rgb(var(--fq-ink-rgb) / 0.1);
-    --color-document-link: var(--fq-violet-deep);
-    --color-document-link-hover: var(--fq-violet-ink);
+    /* document card: near-black violet sheet */
+    --color-document: #08061d;
+    --color-document-from: #0a0823;
+    --color-document-to: #07051a;
+    --color-document-fg: #cdc8ee;
+    --color-document-muted: #9c96cc;
+    --color-document-accent: #b4a3ff;
+    --color-document-danger: #fb7185;
+    --color-document-line: rgb(var(--fq-white-rgb) / 0.08);
+    --color-document-link: #b4a3ff;
+    --color-document-link-hover: #d6ccff;
 
     /* overlays & interaction */
-    --color-tint: var(--fq-ink);
-    --color-scrim: var(--fq-ink);
-    --color-backdrop: rgb(var(--fq-ink-rgb) / 0.4);
-    --color-selection: rgb(var(--fq-violet-bright-rgb) / 0.22);
-    --color-focus: var(--fq-violet);
+    --color-tint: var(--fq-white);
+    --color-scrim: var(--fq-black);
+    --color-backdrop: rgb(5 4 22 / 0.72);
+    --color-selection: rgb(var(--fq-violet-bright-rgb) / 0.35);
+    --color-focus: #8b6dff;
 
-    /* lines: thin violet hairlines */
-    --color-line: rgb(var(--fq-violet-rgb) / 0.12);
-    --color-line-strong: var(--fq-line-strong);
-    --color-nav-active: var(--fq-surface-violet);
-    --color-nav-active-line: var(--fq-line-strong);
-    --color-nav-active-fg: var(--fq-violet-deep);
+    /* lines */
+    --color-line: rgb(var(--fq-white-rgb) / 0.06);
+    --color-line-strong: #2d2870;
+    --color-nav-active: #1e1a55;
+    --color-nav-active-line: #3b3394;
+    --color-nav-active-fg: var(--fq-white);
 
-    /* text */
-    --color-fg: var(--fq-ink);
-    --color-fg-nav: var(--fq-text-2);
-    --color-fg-muted: var(--fq-text-2);
-    --color-fg-subtle: var(--fq-text-3);
-    --color-fg-teal: var(--fq-text-3);
+    /* text: white and soft lavender */
+    --color-fg: #f5f3ff;
+    --color-fg-nav: #aca6d8;
+    --color-fg-muted: #a7a1d3;
+    --color-fg-subtle: #918bc6;
+    --color-fg-teal: #8f89c8;
     --color-fg-inverse: var(--fq-white); /* text on violet fills */
     --color-fg-on-gold: var(--fq-white); /* text on blue accent fills */
-    /* logo: the artwork's original violet → blue "IQ" (white / pale surfaces) */
-    --color-logo-iq-from: var(--fq-logo-iq-from);
-    --color-logo-iq-to: var(--fq-logo-iq-to);
+    /* logo: white "FINLED", the lighter violet → blue "IQ" tint for dark surfaces */
+    --color-logo-wordmark: var(--color-fg);
+    --color-logo-iq-from: var(--fq-logo-iq-light-from);
+    --color-logo-iq-to: var(--fq-logo-iq-light-to);
 
     /* brand: violet */
-    --color-brand-50: var(--fq-surface-soft);
-    --color-brand-100: var(--fq-surface-violet);
-    --color-brand-200: var(--fq-line-strong);
-    --color-brand-300: var(--fq-violet-bright);
-    --color-brand-400: var(--fq-violet); /* primary: logo tile, primary button */
-    --color-brand-500: var(--fq-violet-deep); /* violet text: links, positive values */
-    --color-brand-600: var(--fq-violet-dark);
-    --color-brand-700: var(--fq-violet-ink);
-    --color-brand-800: var(--fq-surface-wash); /* violet avatar background */
-    --color-brand-900: var(--fq-surface-violet); /* violet pill background */
-    --color-brand-950: var(--fq-surface-soft);
+    --color-brand-50: var(--fq-surface-violet);
+    --color-brand-100: #e4dcff;
+    --color-brand-200: var(--fq-lilac-soft);
+    --color-brand-300: var(--fq-violet-bright); /* hover, bar gradient top */
+    --color-brand-400: var(--fq-violet); /* primary: primary button, logo tile */
+    --color-brand-500: #b4a3ff; /* violet text: links, positive values */
+    --color-brand-600: var(--fq-violet-deep);
+    --color-brand-700: #4c2fd6; /* bar gradient bottom */
+    --color-brand-800: #2a2470; /* violet avatar background */
+    --color-brand-900: #2a2268; /* violet pill background */
+    --color-brand-950: #1e1a55;
     --color-brand-press: var(--fq-violet-deep);
-    --color-brand-text: var(--fq-violet-deep);
-    --color-link: var(--fq-violet-deep);
-    --color-link-hover: var(--fq-violet-ink);
+    --color-brand-text: #b4a3ff;
+    --color-link: #b4a3ff;
+    --color-link-hover: #d6ccff;
 
-    /* accent: electric blue (the "gold" accent slot of the other themes) */
-    --color-gold-300: var(--fq-blue-soft);
-    --color-gold-400: var(--fq-blue-strong); /* accent text: currency unit, badges */
-    --color-gold-500: var(--fq-blue-strong);
+    /* accent: blue (the "gold" accent slot of the reference) */
+    --color-gold-300: #9cc3ff;
+    --color-gold-400: #7fb0ff; /* accent text: currency unit, badges, highlighted values */
+    --color-gold-500: #5b9bff;
     --color-gold-600: var(--fq-blue);
-    --color-gold-900: var(--fq-blue-wash);
+    --color-gold-900: #1d2a66; /* accent avatar / pill background */
     --color-gold-fill: var(--fq-blue-strong);
     --color-gold-fill-hover: var(--fq-blue);
-    --color-gold-fill-press: var(--fq-blue-mid);
+    --color-gold-fill-press: #1d4ed8;
 
-    /* status — light-background variants */
-    --color-success: var(--fq-success-text);
-    --color-warning: var(--fq-warning-text);
-    --color-danger: var(--fq-danger-text);
-    --color-danger-strong: var(--fq-danger-strong);
-    --color-danger-hover: var(--fq-danger-hover);
-    --color-info: var(--fq-blue-strong);
+    /* status — dark-background variants */
+    --color-success: #4ade80;
+    --color-warning: #fbbf24;
+    --color-danger: #fb7185;
+    --color-danger-strong: #e11d48;
+    --color-danger-hover: #f43f5e;
+    --color-info: #7fb0ff;
 
     /* chart */
-    --color-chart-muted: var(--fq-surface-wash);
-    --color-chart-legend-muted: var(--fq-line-strong);
+    --color-chart-muted: #262158;
+    --color-chart-legend-muted: #3c3675;
 
-    /* elevation: soft violet-tinted shadows */
-    --shadow-card: 0 1px 2px rgb(var(--fq-ink-rgb) / 0.05), 0 12px 30px -22px rgb(var(--fq-violet-deep-rgb) / 0.28);
-    --shadow-overlay: 0 24px 64px -24px rgb(var(--fq-ink-rgb) / 0.28), 0 0 0 1px rgb(var(--fq-violet-rgb) / 0.08);
-    --shadow-document: 0 18px 36px -20px rgb(var(--fq-ink-rgb) / 0.28), 0 2px 6px rgb(var(--fq-ink-rgb) / 0.06);
-    --shadow-glow: 0 0 0 1px rgb(var(--fq-violet-rgb) / 0.35), 0 10px 28px -12px rgb(var(--fq-violet-rgb) / 0.5);
-    --shadow-glow-sm: 0 6px 18px -10px rgb(var(--fq-violet-rgb) / 0.55);
+    /* elevation: the reference's deep shadows, violet glow */
+    --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 18px 40px -24px rgb(0 0 0 / 0.7);
+    --shadow-overlay: 0 24px 64px -24px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.06);
+    --shadow-document: 0 22px 40px -18px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.4);
+    --shadow-glow: 0 0 0 1px rgb(var(--fq-violet-rgb) / 0.4), 0 10px 28px -12px rgb(var(--fq-violet-rgb) / 0.6);
+    --shadow-glow-sm: 0 6px 18px -10px rgb(var(--fq-violet-rgb) / 0.6);
   }
 }
 

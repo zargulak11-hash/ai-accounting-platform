@@ -14,12 +14,19 @@ export const THEMES = ["violet", "emerald", "champagne", "emerald-champagne", "n
 export type Theme = (typeof THEMES)[number];
 
 export const DEFAULT_THEME: Theme = "violet";
+
+/**
+ * The theme switch is hidden: every page uses the Violet (dark violet / white) appearance, whatever was saved before.
+ * The other token sets and the switch itself stay in the code; set this to true to offer them again
+ * (and keep `switcherEnabled` in public/theme-init.js in sync).
+ */
+export const THEME_SWITCHER_ENABLED = false as boolean;
 export const DEVICE_THEME_KEY = "finlediq.theme";
 const USER_THEME_KEY_PREFIX = "finlediq.theme.u.";
 
 /** Browser chrome colour (mobile address bar) and native-control scheme per theme. */
 const THEME_META: Record<Theme, { color: string; scheme: "dark" | "light" }> = {
-  violet: { color: "#f5f2ff", scheme: "light" },
+  violet: { color: "#0a0822", scheme: "dark" },
   emerald: { color: "#07160f", scheme: "dark" },
   champagne: { color: "#efe4d2", scheme: "light" },
   "emerald-champagne": { color: "#f3ede1", scheme: "light" },
@@ -34,7 +41,7 @@ export const THEME_PREVIEW: Record<
   Theme,
   { sidebar: string; canvas: string; card: string; primary: string; accent: string; grid?: string }
 > = {
-  violet: { sidebar: "#ffffff", canvas: "#f5f2ff", card: "#ffffff", primary: "#6d4aff", accent: "#3b82f6" },
+  violet: { sidebar: "#0a0822", canvas: "#120f3b", card: "#1d1953", primary: "#6d4aff", accent: "#7fb0ff" },
   emerald: { sidebar: "#07160f", canvas: "#0e251b", card: "#1c372b", primary: "#5fe3b0", accent: "#f5b84a" },
   champagne: { sidebar: "#efe4d2", canvas: "#f5efe4", card: "#fff9f0", primary: "#c9a66b", accent: "#85612a" },
   "emerald-champagne": { sidebar: "#f3ede1", canvas: "#f6f1e7", card: "#fffcf6", primary: "#2f6b4f", accent: "#c9a66b" },

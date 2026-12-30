@@ -110,7 +110,7 @@ const toDownload = <Navigate to={{ pathname: paths.home, hash: "download" }} rep
 const WEB_APP_PATHS = ["login", "register", "set-password", "businesses/*", "account/*", "b/*"] as const;
 
 /** The website as served: the public landing page at "/", web-app addresses redirected to `/#download`. */
-const mobileOnlyRoutes: RouteObject[] = [
+export const mobileOnlyRoutes: RouteObject[] = [
   {
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
@@ -222,8 +222,12 @@ export const webAppRoutes: RouteObject[] = [
   },
 ];
 
-/** The routes the website serves. */
-export const routes: RouteObject[] = mobileOnlyRoutes;
+/**
+ * The routes the website serves: the full web app (Module 01 Desktop restored) — the public landing page at "/" for
+ * visitors, sign-in / sign-up and the business pages for users. `mobileOnlyRoutes` (landing page only) is kept,
+ * unserved, so it can be switched back on.
+ */
+export const routes: RouteObject[] = webAppRoutes;
 
 export function createAppRouter() {
   return createBrowserRouter(routes);

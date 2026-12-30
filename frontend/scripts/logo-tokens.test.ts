@@ -93,14 +93,14 @@ describe("adaptive logo tokens", () => {
     }
   });
 
-  it("keeps the artwork's original violet → blue IQ on the white and pale-blue themes", () => {
-    for (const theme of ["violet", "notebook"] as const) {
-      expect(logo(theme)).toMatchObject({ iqFrom: "#8b3ff0", iqTo: "#2f7bf5" });
-    }
+  it("keeps the artwork's original violet → blue IQ on the pale-blue Notebook theme", () => {
+    expect(logo("notebook")).toMatchObject({ iqFrom: "#8b3ff0", iqTo: "#2f7bf5" });
   });
 
-  it("lightens IQ on Emerald's dark surfaces and deepens it on the warm cream themes", () => {
-    expect(logo("emerald")).toMatchObject({ iqFrom: "#a78bfa", iqTo: "#60a5fa" });
+  it("lightens IQ on the dark Violet and Emerald surfaces and deepens it on the warm cream themes", () => {
+    for (const theme of ["violet", "emerald"] as const) {
+      expect(logo(theme)).toMatchObject({ iqFrom: "#a78bfa", iqTo: "#60a5fa" });
+    }
     for (const theme of ["champagne", "emerald-champagne"] as const) {
       expect(logo(theme)).toMatchObject({ iqFrom: "#7432e0", iqTo: "#2563eb" });
     }
