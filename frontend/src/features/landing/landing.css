@@ -278,6 +278,14 @@
     line-height: 1.07;
     letter-spacing: -0.035em;
     text-wrap: balance;
+  }
+
+  /*
+   * The gradient lives on an inner block, not on the animated <h1>: iOS Safari can drop a `background-clip: text`
+   * fill on an element it composites for an opacity/transform animation, leaving the headline fully transparent.
+   */
+  .lp-hero-title-text {
+    display: block;
     background: linear-gradient(180deg, var(--fq-ink) 30%, #2c2f78 100%);
     -webkit-background-clip: text;
     background-clip: text;
@@ -1613,6 +1621,10 @@
   /* ---- three-colour headline: deep violet → electric blue → soft lavender, drifting very slowly */
   .lp-hero-title,
   .lp-hero-title.lp-enter {
+    animation: lp-enter 0.9s var(--lp-ease) 0.12s both;
+  }
+
+  .lp-hero-title-text {
     padding-bottom: 0.08em;
     background: linear-gradient(
       100deg,
@@ -1628,9 +1640,7 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation:
-      lp-enter 0.9s var(--lp-ease) 0.12s both,
-      lp-headline-flow 16s ease-in-out 1.2s infinite alternate;
+    animation: lp-headline-flow 16s ease-in-out 1.2s infinite alternate;
   }
 
   /* ---- page entry (hero only; the phone is deliberately not animated) */
@@ -3044,6 +3054,7 @@
   .lp-enter,
   .lp-hero-title,
   .lp-hero-title.lp-enter,
+  .lp-hero-title-text,
   .lp-slot,
   .lp-orb,
   .lp-bubble,

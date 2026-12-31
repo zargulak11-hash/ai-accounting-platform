@@ -106,7 +106,8 @@ export function HeroSection() {
           {lt("hero.eyebrow")}
         </p>
         <h1 id="lp-hero-title" className="lp-hero-title lp-enter lp-enter--2">
-          {lt("hero.title")}
+          {/* Gradient on the inner block, entry animation on the <h1>: see .lp-hero-title-text (iOS Safari). */}
+          <span className="lp-hero-title-text">{lt("hero.title")}</span>
         </h1>
         <p className="lp-enter lp-enter--3 mx-auto mt-5 max-w-[620px] text-[16px] leading-[1.65] text-[#4a5278] sm:text-[18px]">
           {lt("hero.description")}
